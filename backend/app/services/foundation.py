@@ -1,0 +1,45 @@
+from backend.app.api.schemas import Foundation
+
+
+def get_foundation() -> Foundation:
+    return Foundation(
+        product="ApplyFlow AI",
+        tagline="Smarter applications. Transparent automation.",
+        phase=1,
+        phase_name="Foundation",
+        workflow_enabled=False,
+        provider_status="Not connected — AI integration is scheduled for Phase 3.",
+        services=[
+            {"name": "Web application", "technology": "React · TypeScript · Vite", "description": "Responsive product shell and typed same-origin API client."},
+            {"name": "Application API", "technology": "Python · FastAPI · Pydantic", "description": "Validated endpoints, request IDs, safe errors and owner authorization."},
+            {"name": "Persistence", "technology": "PostgreSQL · SQLAlchemy · Alembic", "description": "Durable anonymous sessions and preferences with explicit development migrations."},
+            {"name": "Session security", "technology": "Opaque cookies · CSRF protection", "description": "Random per-browser ownership, hashed tokens at rest and secure cookies."},
+        ],
+        milestones=[
+            {"phase": 0, "title": "Planning & architecture", "status": "documented", "description": "Implementation gates, database design, API contracts and security risks."},
+            {"phase": 1, "title": "Foundation", "status": "available", "description": "Real frontend, API, PostgreSQL connectivity and isolated browser sessions."},
+            {"phase": 2, "title": "Durable workflow engine", "status": "planned", "description": "Worker leases, checkpoints, retries, cancellation and crash recovery."},
+            {"phase": 3, "title": "Resume & job analysis", "status": "planned", "description": "Resume parsing, evidence-based scoring and validated AI materials."},
+            {"phase": 4, "title": "Live execution experience", "status": "planned", "description": "Interactive React Flow diagram, SSE events, replay and step inspector."},
+            {"phase": 5, "title": "Productivity tools", "status": "planned", "description": "Results, application tracker, actual dashboard analytics and exports."},
+            {"phase": 6, "title": "Reliability lab", "status": "planned", "description": "Isolated sample runs with deterministic failure and recovery scenarios."},
+            {"phase": 7, "title": "Security & quality", "status": "planned", "description": "Comprehensive authorization, accessibility, privacy and reliability verification."},
+            {"phase": 8, "title": "Public deployment", "status": "planned", "description": "Verified public workflow execution and challenge submission."},
+        ],
+        workflow_steps=[
+            {"key": "validate-input", "title": "Validate input", "description": "Check document type, input limits and analysis preferences before work begins.", "phase": 2},
+            {"key": "parse-resume", "title": "Parse resume", "description": "Extract candidate information with supporting source evidence.", "phase": 3},
+            {"key": "retrieve-job", "title": "Retrieve job description", "description": "Use pasted job text or supported safe URLs; preserve input on retrieval failure.", "phase": 3},
+            {"key": "extract-requirements", "title": "Extract requirements", "description": "Identify explicit required/preferred skills, experience and education.", "phase": 3},
+            {"key": "match-candidate", "title": "Match candidate", "description": "Compute an explainable heuristic over applicable categories, not a hiring probability.", "phase": 3},
+            {"key": "generate-materials", "title": "Generate materials", "description": "Draft requested application content using only provided candidate evidence.", "phase": 3},
+            {"key": "validate-results", "title": "Validate results", "description": "Validate structured output and flag unsupported claims for user review.", "phase": 3},
+            {"key": "persist-results", "title": "Persist results", "description": "Commit the final result and completion event transactionally.", "phase": 2},
+        ],
+        limitations=[
+            "Phase 1 foundation only. Analysis, execution streaming, tracking and the reliability demo are not enabled.",
+            "Anonymous sessions are browser-specific, expire, and cannot be recovered after their cookie is lost.",
+            "No personal resume files are accepted or sent to external AI services in this phase.",
+            "Architecture diagrams describe the planned system; they are not live execution or historical runs.",
+        ],
+    )

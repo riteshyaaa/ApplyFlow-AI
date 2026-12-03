@@ -1,0 +1,1 @@
+- [Database connection metadata](database-connection-metadata.md) — credential classification can lag actual runtime connectivity; verify safely before treating a label as an outage.

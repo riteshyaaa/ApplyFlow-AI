@@ -1,0 +1,191 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: ApplyFlow AI Phase 1 foundation. Workflow execution is not enabled.
+servers:
+  - url: /api
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Process alive
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthStatus" }
+  /v1/health:
+    get:
+      operationId: getHealth
+      responses:
+        "200":
+          description: Process alive
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthStatus" }
+  /v1/ready:
+    get:
+      operationId: getReadiness
+      responses:
+        "200":
+          description: Database and required schema available
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReadinessStatus" }
+        "503":
+          $ref: "#/components/responses/ServiceError"
+  /v1/foundation:
+    get:
+      operationId: getFoundation
+      responses:
+        "200":
+          description: Product scope and architecture definitions, not execution state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Foundation" }
+  /v1/session:
+    get:
+      operationId: getSession
+      responses:
+        "200":
+          description: Isolated current browser session, established if necessary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "503":
+          $ref: "#/components/responses/ServiceError"
+    patch:
+      operationId: updateSession
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SessionPreferences" }
+      responses:
+        "200":
+          description: Persisted owner-scoped settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "403":
+          $ref: "#/components/responses/ServiceError"
+    delete:
+      operationId: deleteSession
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200":
+          description: Current session deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletionResult" }
+        "403":
+          $ref: "#/components/responses/ServiceError"
+components:
+  parameters:
+    CsrfToken:
+      in: header
+      name: X-CSRF-Token
+      required: true
+      schema: { type: string }
+  responses:
+    ServiceError:
+      description: Safe structured error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+    ReadinessStatus:
+      type: object
+      required: [status, database, schema]
+      properties:
+        status: { type: string }
+        database: { type: string }
+        schema: { type: string }
+    Session:
+      type: object
+      required: [id, workspace_name, theme, created_at, expires_at, csrf_token, limitations]
+      properties:
+        id: { type: string, format: uuid }
+        workspace_name: { type: string }
+        theme: { type: string, enum: [light, dark, system] }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        csrf_token: { type: string }
+        limitations: { type: string }
+    SessionPreferences:
+      type: object
+      additionalProperties: false
+      properties:
+        workspace_name: { type: string, minLength: 1, maxLength: 80 }
+        theme: { type: string, enum: [light, dark, system] }
+    DeletionResult:
+      type: object
+      required: [deleted]
+      properties:
+        deleted: { type: boolean }
+    Foundation:
+      type: object
+      required: [product, tagline, phase, phase_name, workflow_enabled, provider_status, services, milestones, workflow_steps, limitations]
+      properties:
+        product: { type: string }
+        tagline: { type: string }
+        phase: { type: integer }
+        phase_name: { type: string }
+        workflow_enabled: { type: boolean }
+        provider_status: { type: string }
+        services:
+          type: array
+          items: { $ref: "#/components/schemas/FoundationService" }
+        milestones:
+          type: array
+          items: { $ref: "#/components/schemas/Milestone" }
+        workflow_steps:
+          type: array
+          items: { $ref: "#/components/schemas/WorkflowDefinition" }
+        limitations:
+          type: array
+          items: { type: string }
+    FoundationService:
+      type: object
+      required: [name, technology, description]
+      properties:
+        name: { type: string }
+        technology: { type: string }
+        description: { type: string }
+    Milestone:
+      type: object
+      required: [phase, title, status, description]
+      properties:
+        phase: { type: integer }
+        title: { type: string }
+        status: { type: string, enum: [documented, available, planned] }
+        description: { type: string }
+    WorkflowDefinition:
+      type: object
+      required: [key, title, description, phase]
+      properties:
+        key: { type: string }
+        title: { type: string }
+        description: { type: string }
+        phase: { type: integer }
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error: { $ref: "#/components/schemas/SafeError" }
+    SafeError:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        request_id: { type: string }

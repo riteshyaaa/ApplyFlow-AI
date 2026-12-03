@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "ApplyFlow AI"
+description = "An observable, fault-tolerant job application assistant. Phase 1 establishes a verified FastAPI and PostgreSQL foundation with isolated sessions and a transparent product shell."
+version = "1.0.0"
+id = "artifacts/applyflow"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22185
+
+[services.development]
+run = "pnpm --filter @workspace/applyflow run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/applyflow", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/applyflow/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22185"
+BASE_PATH = "/"

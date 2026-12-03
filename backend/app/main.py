@@ -1,0 +1,37 @@
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from pydantic import ValidationError
+
+from backend.app.api.routes import router
+from backend.app.core.config import get_settings
+from backend.app.core.errors import register_error_handlers
+from backend.app.core.middleware import RequestSafetyMiddleware, configure_logging
+from backend.app.services.sessions import SessionCreationLimiter
+
+
+def create_app() -> FastAPI:
+    try:
+        settings = get_settings()
+    except ValidationError:
+        # Pydantic's original exception can include input values. Never print it.
+        raise RuntimeError("Invalid application configuration. Check required environment settings.") from None
+    configure_logging()
+    app = FastAPI(
+        title="ApplyFlow AI",
+        version="0.1.0",
+        description="Phase 1 foundation. Anonymous sessions only; no workflows, uploads, AI generation or live events yet.",
+        docs_url="/api/docs",
+        redoc_url="/api/redoc",
+        openapi_url="/api/openapi.json",
+        debug=False,
+    )
+    app.state.session_limiter = SessionCreationLimiter()
+    app.add_middleware(RequestSafetyMiddleware, max_bytes=settings.max_request_bytes)
+    register_error_handlers(app)
+    app.include_router(router)
+
+    @app.get("/", include_in_schema=False)
+    def root():
+        return JSONResponse({"service": "ApplyFlow AI API", "docs": "/api/docs"})
+
+    return app
