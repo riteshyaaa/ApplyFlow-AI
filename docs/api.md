@@ -16,7 +16,7 @@ Base: `/api`. Typed client contract: `lib/api-spec/openapi.yaml`. FastAPI intera
 
 All private responses use `Cache-Control: no-store`. Mutations never accept an owner identifier. Errors have `{error:{code,message,request_id}}`. Request IDs appear in response headers. Cookies are HttpOnly/Secure/SameSite=Lax. API docs distinguish anonymous session credentials from account login.
 
-## Phase 2 implemented development workflow API
+## Durable workflow API (Phase 2 retained; Phase 3 analysis added)
 
 All paths below are relative to `/api`. Establish a session with GET `/v1/session`; send the returned `csrf_token` in `X-CSRF-Token` for every POST. Never use another session's CSRF token. The owner is derived exclusively from the HttpOnly cookie.
 
@@ -24,11 +24,11 @@ All paths below are relative to `/api`. Establish a session with GET `/v1/sessio
 | --- | --- |
 | POST `/v1/runs` | 202 **after commit** of run, eight steps and created/queued events; Location + Idempotency-Replayed headers. |
 | GET `/v1/runs?limit=20&offset=0&status=QUEUED` | Owner-only list, total, bounded limit (1–100), offset (0–100000), optional state filter. |
-| GET `/v1/runs/{run_id}` | Current persisted state, timestamps, sanitized error, retry deadline and synthetic final result if completed. |
+| GET `/v1/runs/{run_id}` | Current persisted state, timestamps, sanitized error, retry deadline and final synthetic payload or analysis-result availability marker. |
 | GET `/v1/runs/{run_id}/steps` | Ordered steps, checkpoint data, summaries and full ordered attempt history. |
 | GET `/v1/runs/{run_id}/history?cursor=0&limit=50` | Events after a per-run sequence cursor; next_cursor + has_more; limit 1–200. |
 | POST `/v1/runs/{run_id}/retry` | Explicit FAILED → QUEUED; new automatic attempt budget for failed steps, retained history/checkpoints. |
-| POST `/v1/runs/{run_id}/resume` | INTERRUPTED or WAITING_FOR_INPUT → QUEUED; no replacement input in Phase 2. |
+| POST `/v1/runs/{run_id}/resume` | INTERRUPTED or synthetic WAITING_FOR_INPUT → QUEUED; JOB_INPUT_REQUIRED must use provide-input. |
 | POST `/v1/runs/{run_id}/cancel` | Persistent request; immediate for queued/retry/interrupted/waiting states, cooperative acknowledgement while running. |
 
 Minimal create body:
@@ -48,7 +48,7 @@ Minimal create body:
 }
 ```
 
-Only the idempotency key is required; other fields default as above. Unknown fields, arbitrary workflow types, raw resume/job data, owner IDs and failure controls are rejected. Configuration bounds: 1–5 attempts, base 0.01–30 seconds, maximum delay 0.01–120 seconds, timeout 0.05–60 seconds.
+For synthetic requests only the idempotency key is required; defaults are above. Analysis requests explicitly use workflow_type resume_analysis and the typed analysis input below. Unknown fields/types/versions, raw file bytes in runs, owner IDs, queues and failure controls are rejected. Configuration bounds: 1–5 attempts, base 0.01–30 seconds, maximum delay 0.01–120 seconds, timeout 0.05–60 seconds.
 
 Idempotency: identical normalized payload + same owner/key returns the existing run with 202; a changed payload returns 409. Different owners may use the same key independently. Replays do not consume creation quota. Keys are case-sensitive, 8–128 characters, ASCII letters/digits/underscore/dot/colon/hyphen.
 
@@ -56,15 +56,53 @@ Errors: 401 invalid/expired session, 403 CSRF/origin rejection, identical 404 fo
 
 Schema generation: `python -m scripts.export_workflow_contract` regenerates the typed FastAPI workflow fragment referenced by `lib/api-spec/openapi.yaml`; then run `pnpm --filter @workspace/api-spec run codegen`. The fixed Phase 1 operation names remain compatible. The runtime `/api/openapi.json` is also available.
 
+## Phase 3 processing API
+
+| Method/path | Behavior |
+| --- | --- |
+| GET `/v1/capabilities` | Public safe feature/provider availability, upload/text/question limits, supported hosts and privacy notice. Configuration is not a provider health guarantee. |
+| POST `/v1/resumes` | `{text}` → 201 cleaned durable resume reference, extracted text and warnings. |
+| POST `/v1/resumes/upload` | Multipart `file` PDF/TXT → 201 resume; no original retained. |
+| GET `/v1/resumes/{resume_id}` | Owner-only extracted text and metadata. |
+| DELETE `/v1/resumes/{resume_id}` | Deletes resume and linked private runs/results/history; fences active work. |
+| GET `/v1/runs/{run_id}/results` | 200 validated profile/job/compatibility/materials/usage only when completed; 409 unavailable, 404 missing/foreign. |
+| POST `/v1/runs/{run_id}/provide-input` | `{description,idempotency_key}` resumes JOB_INPUT_REQUIRED, retaining parsed resume and immutable creation fingerprint. |
+
+Example analysis creation, after obtaining an owned resume ID:
+
+```json
+{
+  "workflow_type": "resume_analysis",
+  "workflow_version": 1,
+  "idempotency_key": "my-analysis-001",
+  "input_data": {
+    "resume_id": "<owned UUID>",
+    "job": {"description": "Required skills\nPython\nReact\nResponsibilities\nBuild reliable applications."},
+    "provider": "openai",
+    "ai_consent": true,
+    "materials": ["professional_summary", "cover_letter"],
+    "screening_questions": []
+  }
+}
+```
+
+`provider` defaults to openai and requires consent; explicitly select
+deterministic_test for local non-AI processing. Missing credentials never switch
+providers. Job title/company/location and a supported URL are optional. Description
+text takes precedence over retrieval. Default analysis step timeout is 60 seconds.
+Resume schema bounds are 50,000 characters; job text 40,000; ten screening
+questions of 1,000 characters; selected material types are unique. Deployment
+configuration can lower these ceilings. Default concurrent analyses: two.
+413 denotes upload/request length excess; 422 malformed/unsupported documents.
+Deletion is also a CSRF-protected mutation. See [processing.md](processing.md).
+
 ## Later contracts — not enabled
 
-These endpoints remain **not enabled** in Phase 2:
+These endpoints remain **not enabled** in Phase 3:
 
-- Resume POST/GET/DELETE.
-- Real analysis results, uploads, input replacement and provide-input mutations.
 - Owner-authorized events SSE with replay cursor.
 - Applications create/list/PATCH/DELETE with explicit Applied confirmation and normalized URL duplicate checks.
 - Dashboard aggregate counts from owner-scoped persisted executions.
 - Demo run POST with sample fixtures and per-run failure configuration.
 
-There is no SSE endpoint, analysis form or public failure configuration. The synthetic final result is unavailable until the final persistence transaction succeeds.
+There is no SSE endpoint or public failure configuration. Both synthetic and real final results are unavailable until the final fenced persistence transaction succeeds.

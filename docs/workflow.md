@@ -99,7 +99,8 @@ but cancellation of an external request is still cooperative.
 No transaction spans adapter execution. The async adapter must use bounded,
 nonblocking I/O and support cancellation where possible. An external operation
 may continue remotely until its own timeout/completion even after local
-cancellation; Phase 3 must add provider idempotency and side-effect safeguards.
+cancellation. Phase 3 reserves a run-wide call budget before requests and records
+safe usage; no provider-side exactly-once or billing-idempotency claim is made.
 This is **at-least-once** work, never exactly-once external execution.
 
 ## Events and future SSE
@@ -120,3 +121,7 @@ credentials. Structured logs are written after transaction commit.
 REST history provides ordered cursor replay now. SSE/Last-Event-ID, stream
 heartbeats, React Flow, live reconciliation and historical playback UI remain
 Phase 4 plans, not implemented or verified.
+
+Phase 3 adds actual polling and basic results, not SSE or a live graph.
+Versioned real-analysis checkpoints, provider retries and idempotent manual
+job continuation are documented in [processing.md](processing.md).

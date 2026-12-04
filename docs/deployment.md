@@ -6,11 +6,26 @@ The preferred stack is compatible: React/Vite, FastAPI/Python, Pydantic, SQLAlch
 
 Use the path router: `/` → React, `/api/*` → FastAPI, one browser origin, no wildcard credentialed CORS. API binds `0.0.0.0` and its assigned `PORT`. Static production frontend and API run commands are independently declared by their managed services.
 
-## Production target (not published in Phase 2)
+## Production target (not published in Phase 3)
 
 **Reserved VM** is the proposed target for the later persistent worker and long-lived SSE. Autoscale may stop idle processes and is unsuitable for assuming an always-on in-process worker. The worker will need leases/checkpoints even on an always-on VM because restarts and external-call ambiguity remain possible.
 
 Phase 2 launches a separate **development** worker command/workflow. Workflows are development supervision, not proof of production worker supervision. Publishing/public-URL verification remain Phase 8; SSE is not implemented.
+
+Phase 3 preserves those boundaries. The API and worker both need access to the
+same PostgreSQL database and configured AI integration; keep credentials
+server-side. `openai`, `pypdf` and `python-multipart` are pinned in pyproject,
+requirements and the uv lockfile. The PDF subprocess requires the standard
+Python runtime; no OCR or system PDF converter is required by the app.
+Apply `0003_processing` only through the existing explicit development migration
+path. Do not add startup/build DDL or publish as part of this delivery.
+
+See [processing.md](processing.md) for environment bounds. Keep provider budget,
+timeouts and concurrent-run caps conservative. Live AI verification is explicit
+and chargeable: `python -m scripts.verify_live_analysis --consent-live-ai`;
+optional `--prompt-injection` uses a synthetic adversarial job fixture. It creates
+an isolated owner/queue and removes only that owner's data in finally. The script
+is not part of automated pytest and does not verify production supervision.
 
 ## Development operation
 

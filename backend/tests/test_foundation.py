@@ -49,10 +49,10 @@ def test_readiness_fails_safely_when_schema_unavailable(app):
 
 def test_foundation_is_metadata_not_execution(client):
     data = client.get("/api/v1/foundation").json()
-    assert data["phase"] == 2
+    assert data["phase"] == 3
     assert data["workflow_enabled"] is True
     assert len(data["workflow_steps"]) == 8
-    assert all(m["status"] == "planned" for m in data["milestones"] if m["phase"] > 2)
+    assert all(m["status"] == "planned" for m in data["milestones"] if m["phase"] > 3)
 
 
 def test_secure_cookie_and_hashed_storage(client, db):

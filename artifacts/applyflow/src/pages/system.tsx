@@ -87,7 +87,7 @@ export default function SystemStatus() {
           <div className="grid gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3">
             {[
               { k: 'Release', v: foundation.data ? `Phase ${foundation.data.phase} · ${foundation.data.phase_name}` : undefined },
-              { k: 'Development engine API', v: foundation.data ? (foundation.data.workflow_enabled ? 'synthetic steps only' : 'not enabled') : undefined },
+              { k: 'Workflow engine', v: foundation.data ? (foundation.data.workflow_enabled ? 'resume analysis + development' : 'not enabled') : undefined },
               { k: 'AI provider', v: foundation.data?.provider_status },
             ].map((c) => (
               <div key={c.k} className="bg-card p-4" data-testid={`text-capability-${c.k.toLowerCase().replace(/\s+/g, '-')}`}>

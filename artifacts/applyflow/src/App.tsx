@@ -11,6 +11,9 @@ import HowItWorks from '@/pages/how-it-works';
 import SystemStatus from '@/pages/system';
 import SettingsPage from '@/pages/settings';
 import AvailabilityPage from '@/pages/availability';
+import NewAnalysis from '@/pages/new-analysis';
+import RunStatusPage from '@/pages/run-status';
+import RunResultsPage from '@/pages/run-results';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false } },
@@ -30,7 +33,9 @@ function AppRoutes() {
           <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/system" element={<SystemStatus />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/new-analysis" element={<AvailabilityPage navKey="new-analysis" />} />
+          <Route path="/new-analysis" element={<NewAnalysis />} />
+          <Route path="/runs/:runId" element={<RunStatusPage />} />
+          <Route path="/runs/:runId/results" element={<RunResultsPage />} />
           <Route path="/applications" element={<AvailabilityPage navKey="applications" />} />
           <Route path="/history" element={<AvailabilityPage navKey="history" />} />
           <Route path="/reliability-lab" element={<AvailabilityPage navKey="reliability-lab" />} />

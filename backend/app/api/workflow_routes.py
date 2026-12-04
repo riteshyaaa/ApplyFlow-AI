@@ -8,7 +8,7 @@ from backend.app.core.config import get_settings
 from backend.app.database.connection import get_db
 from backend.app.services.sessions import find_session, require_csrf
 from backend.app.workflows.exceptions import WorkflowConflict, WorkflowRateLimited
-from backend.app.workflows.schemas import EventPage, RunInput, RunPage, RunView, StepView
+from backend.app.workflows.schemas import AnalysisRunInput, EventPage, RunInput, RunPage, RunView, StepView
 from backend.app.workflows.states import RUN_TRANSITIONS
 from backend.app.workflows.store import WorkflowStore
 
@@ -41,6 +41,8 @@ def execute(action):
         raise HTTPException(404, detail={"code": "NOT_FOUND", "message": "Workflow not found."}) from None
     except WorkflowRateLimited:
         raise HTTPException(429, detail={"code": "RATE_LIMITED", "message": "Too many new workflows. Try again shortly."}, headers={"Retry-After": "60"}) from None
+    except ValueError:
+        raise HTTPException(422, detail={"code": "INVALID_INPUT", "message": "Check the input fields and supported job URL."}) from None
     except WorkflowConflict as error:
         # Messages originate from fixed application strings, not exception data.
         raise HTTPException(409, detail={"code": "WORKFLOW_CONFLICT", "message": str(error)}) from None
@@ -48,7 +50,7 @@ def execute(action):
 
 @router.post("", response_model=RunView, status_code=202, operation_id="createRun",
              summary="Queue a synthetic development workflow (not candidate analysis)")
-def create_run(payload: RunInput, response: Response, owner=Depends(mutation_owner), store=Depends(workflow_store)):
+def create_run(payload: RunInput | AnalysisRunInput, response: Response, owner=Depends(mutation_owner), store=Depends(workflow_store)):
     view, created = execute(lambda: store.create(owner.id, payload))
     response.headers["Location"] = f"/api/v1/runs/{view.id}"
     response.headers["Idempotency-Replayed"] = "false" if created else "true"

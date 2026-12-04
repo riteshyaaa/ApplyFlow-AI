@@ -33,8 +33,9 @@ class CheckpointOperations:
             dependencies = {}
             for step in steps:
                 if step.status == "SUCCEEDED":
-                    result = StepResult.model_validate(step.checkpoint_data)
-                    if result.step_key != step.step_key or result.marker != step.step_order + 1:
+                    from backend.app.processing.validation import validate_saved_checkpoint
+                    result = validate_saved_checkpoint(run.workflow_type, step.step_key, step.checkpoint_data)
+                    if result.step_key != step.step_key or (run.workflow_type == "deterministic_development" and result.marker != step.step_order + 1):
                         raise ValueError("Invalid persisted checkpoint")
                     dependencies[step.step_key] = result.model_dump()
                     continue
@@ -44,7 +45,7 @@ class CheckpointOperations:
                 step.cycle_attempt_count += 1
                 step.started_at, step.completed_at, step.duration_ms = now, None, None
                 step.error_code = step.error_message = None
-                step.input_summary = f"Synthetic fixture; {len(dependencies)} persisted dependencies."
+                step.input_summary = f"{'Synthetic fixture' if run.workflow_type == 'deterministic_development' else 'Private analysis input (content excluded)'}; {len(dependencies)} persisted dependencies."
                 change_step(db, run, step, "RUNNING", "step.started", now, attempt=step.attempt_count)
                 db.add(StepAttempt(step_id=step.id, attempt_number=step.attempt_count, status="RUNNING", started_at=now))
                 injection = run.configuration.get("_test_injection")
@@ -56,23 +57,34 @@ class CheckpointOperations:
                     input_data=run.input_data, dependencies=dependencies,
                     policy=RetryPolicy.model_validate({k: v for k, v in run.configuration.items() if not k.startswith("_")}),
                     injection=TestInjection.model_validate(injection) if injection else None,
+                    workflow_type=run.workflow_type, workflow_version=run.workflow_version,
+                    worker_id=lease.worker_id, lease_generation=lease.generation,
+                    source_data=self.processing_source(db, run),
                 )
             raise OwnershipLost()  # Last step and final state always commit together.
 
     def complete_step(self, lease, context, result: StepResult, duration_ms: int):
-        result = StepResult.model_validate(result)
-        if result.step_key != context.step_key or result.marker != context.step_order + 1 or result.dependency_markers != [v["marker"] for v in context.dependencies.values()]:
-            raise StepFailure("INVALID_STRUCTURED_OUTPUT")
+        if context.workflow_type == "resume_analysis":
+            from backend.app.processing.validation import validate_checkpoint
+            result = validate_checkpoint(context, result)
+        else:
+            result = StepResult.model_validate(result)
+            if result.step_key != context.step_key or result.marker != context.step_order + 1 or result.dependency_markers != [v["marker"] for v in context.dependencies.values()]:
+                raise StepFailure("INVALID_STRUCTURED_OUTPUT")
         with self.transaction() as db:
             run, now = owned_lease(db, lease)
             step, attempt = active_step(db, run, context)
             step.checkpoint_data = result.model_dump()
-            step.output_summary = "Validated deterministic development checkpoint; no candidate analysis."
+            step.output_summary = "Validated deterministic development checkpoint; no candidate analysis." if context.workflow_type == "deterministic_development" else "Validated private analysis checkpoint; content excluded from events."
             step.duration_ms, step.completed_at = max(0, duration_ms), now
             attempt.status, attempt.completed_at, attempt.duration_ms = "SUCCEEDED", now, step.duration_ms
             change_step(db, run, step, "SUCCEEDED", "step.completed", now, attempt=step.attempt_count, duration_ms=step.duration_ms)
             if context.step_key == get_definition(run.workflow_type, run.workflow_version).steps[-1]:
-                run.final_result = {"adapter": result.adapter, "completed_steps": 8, "kind": "synthetic_engine_verification"}
+                if context.workflow_type == "resume_analysis":
+                    from backend.app.processing.persistence import persist_result
+                    persist_result(db, run, context)
+                else:
+                    run.final_result = {"adapter": result.adapter, "completed_steps": 8, "kind": "synthetic_engine_verification"}
                 run.completed_at, run.error_code, run.error_message = now, None, None
                 change_run(db, run, "COMPLETED", "workflow.completed", now)
                 release(run)
@@ -101,7 +113,7 @@ class CheckpointOperations:
                 emit(db, run, "step.retry_scheduled", now, step=step, attempt=step.attempt_count, error_code=error.code, message=message, retry_eligible=True, retry_delay_seconds=delay, next_attempt_at=run.next_attempt_at.isoformat())
             else:
                 change_step(db, run, step, "FAILED", "step.failed", now, error_code=error.code, message=message, attempt=step.attempt_count, duration_ms=step.duration_ms, retry_eligible=False)
-                if error.code == "WAITING_FOR_INPUT":
+                if error.code in {"WAITING_FOR_INPUT", "JOB_INPUT_REQUIRED"}:
                     change_run(db, run, "WAITING_FOR_INPUT", "workflow.waiting_for_input", now)
                 else:
                     for later in ordered_steps(db, run.id):
@@ -110,6 +122,12 @@ class CheckpointOperations:
                     change_run(db, run, "FAILED", "workflow.failed", now, error_code=error.code, message=message)
                     run.completed_at = now
             release(run)
+
+    def processing_source(self, db, run):
+        if run.workflow_type == "resume_analysis":
+            from backend.app.processing.persistence import source_data
+            return source_data(db, run)
+        return {}
 
     def fail_configuration(self, lease):
         with self.transaction() as db:

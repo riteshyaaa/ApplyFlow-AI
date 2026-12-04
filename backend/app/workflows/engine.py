@@ -5,7 +5,6 @@ import time
 from backend.app.workflows.adapters import DeterministicDevelopmentAdapter, ProcessingAdapter
 from backend.app.workflows.exceptions import CancellationRequested, OwnershipLost
 from backend.app.workflows.retries import classify
-from backend.app.workflows.schemas import StepResult
 from backend.app.workflows.store import WorkflowStore
 
 logger = logging.getLogger("applyflow")
@@ -16,7 +15,7 @@ class WorkflowEngine:
         if store.settings.worker_heartbeat_seconds >= store.settings.worker_lease_seconds / 2:
             raise ValueError("Heartbeat interval must be less than half the lease duration")
         self.store = store
-        self.adapter = adapter or DeterministicDevelopmentAdapter()
+        self.adapter = adapter
 
     async def process(self, lease, shutdown: asyncio.Event | None = None):
         shutdown = shutdown or asyncio.Event()
@@ -51,7 +50,9 @@ class WorkflowEngine:
                     await asyncio.to_thread(self.store.fail_configuration, lease)
                     return
                 started = time.monotonic()
-                operation = asyncio.create_task(self.adapter.execute(context))
+                from backend.app.workflows.adapter_registry import adapter_for
+                adapter = self.adapter or adapter_for(context.workflow_type, self.store)
+                operation = asyncio.create_task(adapter.execute(context))
                 canceled = asyncio.create_task(control.wait())
                 stopped = asyncio.create_task(shutdown.wait())
                 try:
@@ -65,7 +66,7 @@ class WorkflowEngine:
                         return
                     if operation not in done:
                         raise TimeoutError()
-                    result = StepResult.model_validate(operation.result())
+                    result = operation.result()
                     duration = max(0, int((time.monotonic() - started) * 1000))
                     complete = await asyncio.to_thread(self.store.complete_step, lease, context, result, duration)
                     if complete:

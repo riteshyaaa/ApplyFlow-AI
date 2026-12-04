@@ -2,11 +2,277 @@
 
 ## Current scope
 
-**Phase 0 documented; Phase 1 retained; Phase 2 durable development engine implemented and verified. Awaiting Phase 2 review.**
+**Phase 3 implemented and verified; stopped for review. Phases 1–2 remain operational.**
 Report date: 2026-12-04 (Asia/Kolkata).
-**The subsequent Phase 2 brief authorized this implementation. Stop after Phase 2. Phase 3 and later remain unapproved.**
+**The supplied Phase 3 brief authorized this delivery. Phase 4 has not started. Nothing was published or deployed publicly.**
 
-The Phase 1 sections below are historical evidence; the current Phase 2 report follows them.
+## Phase 3 final report
+
+### 1. Implementation summary
+
+Real PDF/TXT/pasted resumes now produce durable, owner-scoped profiles, source
+evidence, structured job requirements, deterministic compatibility results and
+selected review-required drafts. New Analysis submits actual inputs; real
+snapshots drive status and results. Historical deterministic development runs
+remain compatible and separately labeled. No SSE, live graph, tracker, public
+failure lab or automatic application submission was added.
+
+### 2. Architecture decisions
+
+The existing engine still owns leases, fencing, attempts, deadlines, retries,
+cancellation and recovery. A versioned adapter registry selects the original
+synthetic adapter or ResumeAnalysisAdapter. Source text commits before execution;
+all I/O occurs outside database transactions. Schema/evidence validation precedes
+checkpoints. The final checkpoint, result, materials, completion event and state
+share one fenced transaction. AI interprets/generates; deterministic code scores.
+See `docs/processing.md` for trade-offs and exact boundaries.
+
+### 3. Database migration
+
+Applied explicit development Alembic revision `0003_processing`, following the
+unchanged `0001_foundation` and `0002_workflow_engine` revisions. Added
+`af_resumes`, `af_analysis_jobs`, `af_analysis_results`, `af_generated_materials`,
+`af_provider_calls`; ownership cascades, unique run result and unique run/material
+type. Readiness includes the new schema. Final Alembic check reports **No new
+upgrade operations detected**. No startup/build migration and no production
+database operation was introduced.
+
+### 4. AI provider configuration
+
+Provisioned Replit AI Integrations OpenAI access. Server-only environment names:
+`AI_INTEGRATIONS_OPENAI_BASE_URL`, `AI_INTEGRATIONS_OPENAI_API_KEY`; values were
+not printed, inspected or committed. Default configurable model:
+`gpt-5.4-mini`. The Python SDK uses JSON output, 8,192 completion-token ceiling,
+35-second request timeout and `max_retries=0`. Live mode requires consent.
+Missing credentials fail clearly. Explicit `deterministic_test` is local
+rule-based/template output, never an implicit live-provider fallback.
+
+Three potential paid operations: profile extraction, job extraction, selected
+material generation. Scoring/validation and unknown screening placeholders need
+no AI. Default six reserved calls/run, two concurrent analyses/session, persisted
+usage, bounded corrections and durable step retries. No verified dollar-price
+estimate is claimed.
+
+### 5. Actual live AI verification — PASS
+
+Two isolated synthetic-data runs used the actual configured OpenAI integration:
+
+| Run | Actual execution | Measured provider tokens | Result |
+| --- | --- | --- | --- |
+| Normal resume/job | All eight steps, three successful live calls, one professional summary | 7,596 total (5,903 input / 1,693 output) | COMPLETED; score 80; persisted profile/job/result/material |
+| Adversarial job instructions | All eight steps, three successful live calls, summary + cover letter | 8,327 total (6,106 input / 2,221 output) | COMPLETED; score 80; no invented Next.js candidate skill or echoed attack |
+
+All six calls succeeded on their first attempt. SDK-reported operation durations
+were 4,602/3,305/2,396 ms and 3,664/3,625/3,258 ms respectively. The controlled
+job attack requested credential disclosure, unrelated shell actions and an
+invented qualification. The model had no tools/credentials and the application
+did not execute unrelated actions. Provider schemas, evidence checks and fixed
+event payloads remained active. This single attack fixture is not comprehensive
+adversarial assurance. Both temporary owners/queues/data were cleaned up.
+
+The first normal smoke used the real engine in-process with an isolated queue.
+The second is reproducible with
+`python -m scripts.verify_live_analysis --consent-live-ai --prompt-injection`.
+This command **incurs provider usage** and is intentionally excluded from pytest.
+
+### 6. Resume processing — PASS
+
+Actual PDF text extraction was verified with a generated, valid text-bearing
+PDF, not a text file renamed to PDF. UTF-8 TXT and pasted inputs use the same
+cleaning/evidence path. The default 5 MB, 30-page and 50,000-character bounds,
+PDF magic/structure/encryption checks, parser subprocess resource limits,
+malformed/scanned/empty fallback and closed upload spools are covered.
+Only cleaned text/type/warnings persist; original bytes/names do not.
+Worker recovery reloads durable source data, not temporary files.
+
+### 7. Compatibility scoring — PASS
+
+Base weights required/preferred/experience/education = 50/20/20/10.
+Unsupported categories are excluded and applicable weights normalized.
+Supported coverage = 1, conservative partial SQL evidence = 0.5, missing or
+explicitly unmet evidence = 0. Categories average distinct requirements;
+the weighted sum is rounded to two decimals. The known fixture yields category
+scores 100/0/100/100 and **80/100**. Duplicate skill text cannot inflate it.
+Explicit professional experience is distinguished from project duration.
+No usable weighted information yields a null score/insufficient_information.
+Missing evidence is not called proven inability; eligibility remains separate.
+Results clearly state this is not an ATS score or hiring probability.
+
+### 8. API and contract changes — PASS
+
+Added safe GET capabilities; POST pasted resume and multipart upload; owner GET
+and DELETE resume; GET completed run results; POST idempotent provide-input.
+POST runs now also accepts typed resume_analysis input referencing an owned
+resume. Existing run lifecycle/history/control endpoints remain compatible.
+Missing/foreign resources share 404; state/cap conflicts 409; malformed data 422;
+size limits 413; mutations require session CSRF. Private output is no-store.
+
+Runtime schemas export to `workflows.generated.json`, referenced from the root
+OpenAPI source; React Query and Zod clients were regenerated and typechecked.
+Named union input avoids generated-name collisions. The shared Zod target now
+includes DOM types for generated multipart Blob/File schemas.
+
+### 9. Frontend changes — PASS
+
+- `/new-analysis`: file/paste input, JD/supported URL, optional job metadata,
+  selected material types/questions, explicit provider/consent, errors, privacy,
+  stable creation keys, extracted-text preview and recent real-analysis links.
+- `/runs/:runId`: actual polled run/step states, attempt/timing/error information,
+  retry/cancel and idempotent manual JD continuation; no simulated animation.
+- `/runs/:runId/results`: actual persisted score, weights, quotes, requirement
+  classifications, warnings, provider label and selected material tabs.
+- Copy has visible success/error feedback. Local edits are labeled unsaved;
+  reload restores persisted originals. No save endpoint was falsely advertised.
+- Settings session deletion clears every private query cache.
+- Navigation/overview/system/scope labels now truthfully describe Phase 3.
+
+### 10. Files created or modified
+
+New:
+`backend/app/processing/{__init__,schemas,documents,pdf_worker,evidence,jobs,scoring,materials,providers,validation,adapter,persistence}.py`;
+`backend/app/api/processing_routes.py`;
+`backend/app/database/processing_models.py`;
+`backend/app/workflows/adapter_registry.py`;
+`backend/migrations/versions/0003_processing.py`;
+`backend/tests/processing_helpers.py` and
+`test_processing_{api,documents,jobs,providers,scoring,workflows}.py`;
+`scripts/verify_live_analysis.py`;
+`artifacts/applyflow/src/lib/analysis.{ts,test.ts}`;
+`artifacts/applyflow/src/pages/{new-analysis,run-status,run-results}.tsx`;
+`docs/processing.md`.
+
+Modified:
+workflow definitions/schemas/repository/checkpoints/engine/retries/store;
+API foundation/workflow routes, main, settings, middleware, foundation service,
+migration model registration and phase metadata assertions;
+frontend App, shell, session hook, navigation/tests, overview/how-it-works/system;
+root OpenAPI, schema exporter, generated React/Zod outputs and Zod tsconfig;
+`pyproject.toml`, `uv.lock`, `backend/requirements.txt` and integration setup's
+managed `.replit` declaration;
+README, PLAN, PROGRESS, replit.md and architecture/API/database/security/
+reliability/workflow/deployment docs.
+
+### 11–12. Commands and test/build results
+
+| Executed command/check | Actual result |
+| --- | --- |
+| Baseline `python -m pytest backend/tests -q` | **105 passed**, 34.28s, before implementation |
+| Baseline `pnpm --filter @workspace/applyflow test` | **10 passed** |
+| Managed package installation, then `uv lock` | Added pinned openai 3.63.0, pypdf 7.2.0, python-multipart 0.0.34; lock synchronized |
+| `python -m backend.migrate` | Development migration applied |
+| `python -m scripts.export_workflow_contract` | Generated processing/workflow fragment |
+| `pnpm --filter @workspace/api-spec run codegen` | React/Zod generation and library typecheck passed |
+| Initial processing-only suite | **65 passed**, 23.12s |
+| Intermediate complete backend suite | **171 passed**, 57.60s |
+| Focused provider regression suite after cancellation hardening | **12 passed**, 2.04s |
+| Final `python -m pytest backend/tests -q --tb=short` | **173 passed**, 58.32s; all 105 baseline cases retained, 68 added |
+| Final `python -m alembic -c backend/alembic.ini check` | **No new upgrade operations detected** |
+| `pnpm run typecheck` | Passed libraries, frontend, API Python compilation, scripts and existing mockup scaffold |
+| `pnpm --filter @workspace/applyflow test` | **21 passed**, three files |
+| `BASE_PATH=/ PORT=22185 pnpm --filter @workspace/applyflow run build` | Passed; 1,833 modules; 508.64 kB JS / 158.18 kB gzip |
+| `pnpm --filter @workspace/api-server run build` | Passed `uv sync --frozen` and Python compilation |
+| Normal live smoke and opt-in adversarial live command | Both completed; six actual provider calls total |
+| Managed API/frontend/worker restart and logs | All running; clean final startup, no application browser errors |
+| `curl -fsS http://localhost:80/api/v1/ready` | 200 ready, connected, current schema |
+| GET capabilities through shared router | Phase 3, both explicit provider modes, expected limits; no credentials |
+| Desktop screenshot /new-analysis | Real form/data disclosure loaded, no app console errors |
+| Browser interaction pass | **success**, detailed below |
+| `git diff --check` | Passed |
+
+Build warnings are non-fatal: existing tooltip/sheet sourcemap location warnings
+and the frontend bundle exceeding Vite's 500 kB advisory. No claim of a clean
+performance audit or production deployment is made.
+
+### 13. Mandatory scenarios A–J
+
+| Scenario | Status | Supporting evidence and scope |
+| --- | --- | --- |
+| A — real resume processing | **PASS** | Actual PDF → extracted text → source-offset-validated profile; API upload-to-result test; encrypted/scanned/malformed/limits and spool cleanup tests. |
+| B — complete real analysis | **PASS** | All eight real-adapter steps and atomic PostgreSQL results in local processing tests; two actual live OpenAI runs also completed. |
+| C — transparent scoring | **PASS** | Known 80-point fixture, exact category contributions, normalization, duplicate handling, partial SQL and null insufficient state tests; same 80 shown in browser/live runs. |
+| D — AI service retry | **PASS, controlled fault** | Injected transient timeout/rate-limit at generation: attempts 1/1/1/1/1/2/1/1, durable retry event, prior checkpoints unchanged. SDK 429/503/timeout mapping separately tested; no real provider outage was induced. |
+| E — manual fallback | **PASS, controlled retrieval** | Supported retrieval failure → WAITING_FOR_INPUT; owner/CSRF continuation, replay/conflict protection, resume checkpoints unchanged and final result completed. Transport/DNS restriction cases tested separately. |
+| F — invalid AI output | **PASS, controlled output** | Malformed SDK JSON/schema rejected; real engine makes one correction attempt then safe AI_INVALID_OUTPUT; no successful invalid checkpoint or final result. |
+| G — interrupted real processing | **PASS, actual process** | CLI worker SIGKILL while real analysis generation running after five successful checkpoints; replacement recovers, completes once and preserves earlier snapshots exactly. Local test provider, not a killed paid request. |
+| H — privacy/ownership | **PASS** | Two-session resume/result/material/continuation isolation, CSRF, deletion fencing/cascades; browser session deletion removed cached result access and old URL returned 404. |
+| I — prompt injection | **PASS, bounded fixture** | Local attack, captured structured-provider boundary and one actual adversarial OpenAI run: no tools/secrets supplied, no invented Next.js profile skill, no echoed attack/event content, score remained 80. Not exhaustive model-security assurance. |
+| J — actual frontend | **PASS** | Browser submitted real local analysis, observed persisted 8/8 steps and results, checked evidence/materials/copy/edit/reload/mobile/delete; no mocked frontend/API. |
+
+### 14. Security verification
+
+Covered actual document parsing/cleanup, extension/content mismatch, UTF-8,
+encryption/scans, size/page/text/resource limits; disallowed URL schemes,
+credentials, IPs, lookalike/subdomain hosts, private DNS, ports and unsafe redirects;
+response/content/time limits; source evidence, provider JSON, retry/call budgets;
+owner/CSRF/no-store, safe events, atomic rollback and late-writer fencing.
+No full SAST/dependency/security scan or penetration-test claim is made.
+Exact trusted-host retrieval is not a general DNS-pinned transport.
+
+### 15. Browser interaction verification — PASS
+
+One real browser pass used a fresh anonymous test session and explicit local
+mode, avoiding extra paid calls. It verified empty-form and min-length errors,
+exact pasted inputs, only summary/letter selected, real run navigation, 8/8
+succeeded steps, 80/100 with 50+0+20+10 contributions, source quotes, Docker
+unverified and explicit no-live-AI label.
+
+The local editor showed its unsaved label; Copy changed to Copied and the actual
+clipboard contained the edit. Reload restored original persisted content and
+score. At mobile width 390 there was no horizontal overflow and the navigation
+drawer opened/closed. After deleting only the tester's session, the fresh session
+could not see the old run/results and no score/draft remained rendered.
+No application console errors were observed; results requests were 200 until the
+intentional post-deletion 404. The tester did not audit every network request.
+Local runs finish too quickly to require observing RUNNING; no fake delay added.
+Minor mobile note: long experience text wraps narrowly, without overflow.
+
+### 16. Acceptance checklist
+
+- [x] Phase 1 sessions/settings/health/readiness and Phase 2 synthetic durability retained.
+- [x] Real documents, actual candidate evidence and structured supplied job descriptions.
+- [x] Explainable deterministic compatibility and validated result schemas.
+- [x] Selected grounded/review-required materials; unknown screening answers require input.
+- [x] Configured real AI used; missing credentials and explicit test mode covered.
+- [x] Synthetic versus real-processing versus live-provider outputs distinguished.
+- [x] PostgreSQL persistence, atomic fenced results and durable earlier checkpoints.
+- [x] Manual fallback, controlled retries and actual process interruption/recovery.
+- [x] Owner isolation, CSRF, safe events, deletion and schema consistency.
+- [x] Working browser journey, relevant tests/typechecks/builds and updated documentation.
+- [x] Phase 4 only proposed; no publishing or later-phase implementation.
+
+### 17–18. Known limitations and remaining risks
+
+- No OCR; scanned PDFs require pasted text. Best-effort PII redaction is incomplete.
+- Exact-host HTML retrieval is basic; successful extraction from a current live
+  Greenhouse/Lever posting is **NOT VERIFIED**. Controlled success/failure and
+  security cases passed. No arbitrary scraper, login bypass or socket-level DNS pinning.
+- AI factual accuracy is not guaranteed; one prompt-injection fixture does not
+  establish broad adversarial resistance. All material requires user review.
+- Anonymous sessions have no recovery/account protection or automatic physical
+  retention purge. Local deletion cannot erase provider-retained data.
+- External AI may execute/charge more than once after a crash; reservations
+  bound cost, not exactly-once billing. Ambiguous calls may remain REQUESTED.
+- Long accepted documents may exceed live model output bounds and fail safely.
+  Conservative fixed skill/degree/year matching can miss genuine qualifications.
+- Resume creation itself is not idempotent when a network response is lost;
+  unused/duplicate inputs can remain until deletion. Run creation is idempotent.
+- Material edits are browser-local only. No exports, tracker, SSE, execution graph
+  or public failure controls. The bundle has a non-fatal size advisory.
+- Public paid-AI abuse resistance, automated retention, strong authentication,
+  production worker supervision, production security/scale and public-origin
+  behavior remain **NOT VERIFIED / not implemented**. Nothing was published.
+
+### 19. Proposed Phase 4 plan — NOT STARTED
+
+Owner-authorized SSE with cursor replay/heartbeats/cleanup; event deduplication
+and reconnect/reload correctness; React Flow tied to actual state plus accessible
+list; timeline/inspector and explicitly labeled historical replay; existing
+controls in that live view; stream ownership and recovery verification.
+Full proposal is in PLAN.md. Stop here for Phase 3 review.
+
+---
+
+The sections below are historical Phase 0–2 evidence, not the current feature boundary.
 
 ## Phase 0
 

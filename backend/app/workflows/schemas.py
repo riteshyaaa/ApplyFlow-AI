@@ -2,7 +2,8 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from backend.app.processing.schemas import AnalysisInput
 
 
 class RetryPolicy(BaseModel):
@@ -45,6 +46,21 @@ class RunView(BaseModel):
     error_message: str | None
     final_result: dict | None
     last_event_sequence: int
+
+    @model_validator(mode="after")
+    def actual_adapter(self):
+        if self.workflow_type == "resume_analysis":
+            self.adapter = "resume-analysis-v1 (provider mode recorded in results)"
+        return self
+
+
+class AnalysisRunInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    workflow_type: Literal["resume_analysis"]
+    workflow_version: Literal[1] = 1
+    idempotency_key: str = Field(min_length=8, max_length=128, pattern=r"^[A-Za-z0-9_.:-]+$")
+    input_data: AnalysisInput
+    configuration: RetryPolicy = Field(default_factory=lambda: RetryPolicy(step_timeout_seconds=60))
 
 
 class RunPage(BaseModel):
@@ -116,7 +132,12 @@ class ExecutionContext(BaseModel):
     step_order: int
     attempt_number: int
     cycle_attempt: int
-    input_data: SyntheticInput
+    input_data: SyntheticInput | AnalysisInput
+    workflow_type: str = "deterministic_development"
+    workflow_version: int = 1
+    worker_id: str = ""
+    lease_generation: int = 0
+    source_data: dict = Field(default_factory=dict)
     dependencies: dict[str, dict]
     policy: RetryPolicy
     injection: TestInjection | None = None

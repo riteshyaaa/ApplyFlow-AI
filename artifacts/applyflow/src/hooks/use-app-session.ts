@@ -40,7 +40,7 @@ export function useEndSession(session: Session | undefined) {
       onSuccess: async () => {
         // Clear every user-scoped entry, then re-establish a fresh anonymous session.
         await qc.cancelQueries();
-        qc.removeQueries({ predicate: (q) => q.queryKey[0] !== getGetSessionQueryKey()[0] && String(q.queryKey[0]).includes('/session') });
+        qc.removeQueries({ predicate: (q) => q.queryKey[0] !== getGetSessionQueryKey()[0] });
         await qc.resetQueries({ queryKey: getGetSessionQueryKey() });
       },
     },

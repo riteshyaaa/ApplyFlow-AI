@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { NAV_ITEMS, availabilityLabel, findNavItem, getAvailabilityCopy, isActivePath, isAvailable } from './navigation';
 
 describe('navigation helpers', () => {
-  it('marks only phase 1 routes as available', () => {
+  it('marks phase 1-3 routes as available', () => {
     const avail = NAV_ITEMS.filter((i) => isAvailable(i)).map((i) => i.path);
-    expect(avail).toEqual(['/', '/how-it-works', '/system', '/settings']);
+    expect(avail).toEqual(['/', '/new-analysis', '/how-it-works', '/system', '/settings']);
   });
   it('labels future routes with their phase', () => {
-    expect(availabilityLabel({ availableInPhase: 3 })).toBe('Phase 3');
+    expect(availabilityLabel({ availableInPhase: 4 })).toBe('Phase 4');
     expect(availabilityLabel({ availableInPhase: 1 })).toBe('Available');
+  });
+  it('keeps run routes under no top-level nav item', () => {
+    expect(findNavItem('/runs/abc')).toBeUndefined();
+    expect(isAvailable({ availableInPhase: 3 })).toBe(true);
   });
   it('finds nav items ignoring trailing slash', () => {
     expect(findNavItem('/history/')?.key).toBe('history');

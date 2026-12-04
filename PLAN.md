@@ -4,7 +4,7 @@
 
 Build an observable, fault-tolerant job application assistant for the Replit Internship Challenge, “Build an App that Shows Its Work.”
 
-**The subsequent Phase 2 brief authorized the durable engine. This delivery stops after Phase 2 for review.** Phase 1 is retained; Phase 3 resume/AI processing, SSE/React Flow, tracker, public reliability lab and publishing remain unauthorized. Never present planned behavior as working behavior.
+**The subsequent Phase 3 brief authorizes real processing and minimal frontend integration. This delivery stops after Phase 3 for review.** Phases 1–2 are retained. SSE/React Flow, tracker, public reliability lab and publishing remain unauthorized. Never present planned behavior as working behavior.
 
 ## Phase 0 — design before application code
 
@@ -53,7 +53,30 @@ The first usable product (later phases) must accept a resume and job description
 - [x] Prove scenarios A–H against real PostgreSQL, including actual process kill/restart and competing worker processes.
 - [x] Retain truthful frontend availability; do not enable Phase 3/4/5/6/8 features.
 
-The current report is in `PROGRESS.md`. Stop for review before Phase 3.
+The Phase 2 report is retained in `PROGRESS.md`; Phase 3 was subsequently authorized.
+
+## Phase 3 — implementation and verification
+
+- [x] Rerun the 105-backend/10-frontend baseline before editing.
+- [x] Add bounded PDF/TXT/pasted text extraction, upload cleanup and durable owner-scoped inputs.
+- [x] Add versioned source-grounded profile/job/evidence/result/material schemas.
+- [x] Add narrowly allowlisted retrieval and idempotent manual job continuation.
+- [x] Add explicit live OpenAI and local deterministic test providers; consent, no SDK retry loops, reserved budgets and safe usage records.
+- [x] Calculate normalized 50/20/20/10 evidence scores deterministically; preserve insufficient-information and unverified states.
+- [x] Add migration, atomic fenced result/material commits, owned APIs and generated client/Zod contracts.
+- [x] Add functional New Analysis, real polling, results, evidence, copy and explicitly unsaved local editing.
+- [x] Verify backend reliability, real PDF, controlled provider failures and actual real-analysis worker kill/restart.
+- [x] Execute a real configured-provider analysis; record exact scope separately from local fixtures.
+- [x] Complete one browser journey: validation, submit, 8/8 actual steps, persisted score/evidence, copy/local edit, reload, mobile navigation and session-deletion privacy.
+- [x] Document implementation, acceptance, commands, scenario evidence, limitations and a proposed-only Phase 4.
+
+### Proposed Phase 4 only — do not implement before review
+
+1. Owner-authorized SSE event replay with Last-Event-ID, heartbeat, disconnect cleanup and cursor deduplication.
+2. React Flow execution view driven by actual run/step/attempt/event state, plus accessible ordered-list alternative.
+3. Timeline/inspector and historical replay visibly distinguished from live execution; reconnect/reload preserves progress.
+4. Expose existing retry/cancel/input controls in the live view without introducing a second state machine.
+5. Verify two-session stream privacy, replay ordering/gaps, disconnect/reconnect and existing retry/recovery behavior.
 
 ## Phase roadmap
 

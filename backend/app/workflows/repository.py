@@ -86,6 +86,9 @@ class WorkflowRepository:
                 if existing.request_fingerprint != fingerprint:
                     raise WorkflowConflict("Idempotency key was already used for a different request")
                 return RunView.model_validate(existing), False
+            if payload.workflow_type == "resume_analysis":
+                from backend.app.processing.persistence import validate_creation
+                validate_creation(db, owner_id, payload, self.settings)
             total = db.scalar(select(func.count()).select_from(WorkflowRun).where(WorkflowRun.owner_id == owner_id))
             if total >= self.settings.workflow_run_limit:
                 raise WorkflowConflict("Session workflow limit reached")
@@ -96,7 +99,7 @@ class WorkflowRepository:
             statement = insert(WorkflowRun).values(
                 id=run_id, owner_id=owner_id, workflow_type=definition.workflow_type, workflow_version=definition.version,
                 queue_name=self.queue_name, status="QUEUED", idempotency_key=payload.idempotency_key,
-                request_fingerprint=fingerprint, input_data=payload.input_data.model_dump(), configuration=config,
+                request_fingerprint=fingerprint, input_data=payload.input_data.model_dump(mode="json"), configuration=config,
                 created_at=now, updated_at=now, lease_generation=0, last_event_sequence=0, cancellation_requested=False,
             ).on_conflict_do_nothing(constraint="uq_af_run_owner_key").returning(WorkflowRun.id)
             created = db.scalar(statement)
@@ -106,8 +109,11 @@ class WorkflowRepository:
                     raise WorkflowConflict("Idempotency key was already used for a different request")
                 return RunView.model_validate(existing), False
             run = db.get(WorkflowRun, run_id)
+            if payload.workflow_type == "resume_analysis":
+                from backend.app.database.processing_models import AnalysisJob
+                db.add(AnalysisJob(run_id=run.id, resume_id=payload.input_data.resume_id, description=payload.input_data.job.description.strip(), source_url=payload.input_data.job.url))
             db.add_all([WorkflowStep(run_id=run_id, step_key=key, step_order=index) for index, key in enumerate(definition.steps)])
-            emit(db, run, "workflow.created", now, adapter="deterministic-development-v1")
+            emit(db, run, "workflow.created", now, adapter="deterministic-development-v1" if payload.workflow_type == "deterministic_development" else "resume-analysis-v1", provider_mode=payload.input_data.provider if payload.workflow_type == "resume_analysis" else "development")
             emit(db, run, "workflow.queued", now)
             db.flush()
             return RunView.model_validate(run), True
@@ -170,6 +176,8 @@ class WorkflowRepository:
             allowed = {"FAILED"} if operation == "retry" else {"INTERRUPTED", "WAITING_FOR_INPUT"}
             if run.status not in allowed:
                 raise WorkflowConflict("Operation conflicts with the workflow state")
+            if operation == "resume" and run.error_code == "JOB_INPUT_REQUIRED":
+                raise WorkflowConflict("Provide the job description through provide-input before continuing")
             now = database_now(db)
             for step in ordered_steps(db, run_id):
                 if step.status in {"FAILED", "SKIPPED"}:

@@ -4,11 +4,18 @@
 
 A job application assistant being built for the Replit Internship Challenge: **Build an App that Shows Its Work**. The planned product combines evidence-based resume/job analysis with a live execution diagram that exposes actual backend steps, failures, bounded retries and checkpoint recovery.
 
-## Current release: Phase 2 — Durable development engine
+## Current release: Phase 3 — Evidence-based analysis
 
-This is a verified foundation plus durable PostgreSQL-backed execution engine, **not the completed job assistant**. Development stops after Phase 2 for review.
+This is a working resume/job analysis tool on a durable PostgreSQL-backed engine, **not the completed multi-phase product**. Development stops after Phase 3 for review. Nothing is publicly published.
 
 ### Works now
+
+- PDF/TXT uploads or pasted resume text; no original file retention.
+- Evidence-grounded profiles/job requirements and deterministic explainable compatibility scores.
+- Explicitly consented live OpenAI integration or labeled local test mode; no silent substitution.
+- Selected human-review-required drafts, persisted results and provider usage.
+- New Analysis, real polling, job-text fallback, evidence/results, copy and unsaved local editing.
+- [Processing documentation](docs/processing.md) explains limits, privacy, provider setup, scoring and known limitations.
 
 - React/Vite/strict TypeScript app with React Router, responsive/collapsible navigation, light/dark/system theme and accessible loading/error states.
 - Overview, architecture documentation, service status and session settings pages.
@@ -23,7 +30,7 @@ This is a verified foundation plus durable PostgreSQL-backed execution engine, *
 
 ### Intentionally not enabled
 
-Resume upload/parsing, real analysis workflows, external AI, compatibility scoring, SSE/live React Flow, tracking applications and public reliability lab. Their navigation destinations explain later-phase scope. The workflow diagram is static architecture documentation; synthetic execution is available through the REST API, not the form or graph.
+SSE/live React Flow, tracker, public reliability lab, saved material edits and exports remain future work. AI does not calculate compatibility scores. The architecture diagram is static documentation; historical synthetic execution remains a separate REST workflow.
 
 ## Quick start on Replit
 
@@ -60,10 +67,10 @@ See `.env.example` for non-sensitive settings. Pydantic reads the process enviro
 | `APP_ENVIRONMENT` | `development` (default), `test`, or `production`. |
 | `COOKIE_SECURE` | `true` by default. |
 | `SESSION_DAYS` | Default 7, permitted 1–30. |
-| `MAX_REQUEST_BYTES` | Phase 1 API body limit, default 32768. Uploads are not enabled. |
+| `MAX_REQUEST_BYTES` | Default 32768 for ordinary routes; bounded processing/upload overrides apply. |
 | `SESSION_CREATION_LIMIT` | New anonymous sessions per observed address/hour, default 15. |
 
-No AI key is needed. No resume content is collected or sent externally. All current processing is explicitly labeled deterministic development markers. See [worker settings and supervision](docs/deployment.md) and [API payloads](docs/api.md).
+Replit AI Integrations configures server-side OpenAI access without pasting a user key. Live mode requires explicit consent and incurs provider usage; necessary resume/job evidence is sent externally. Explicit local test mode makes no AI requests. See [processing configuration and privacy](docs/processing.md), [worker supervision](docs/deployment.md) and [API payloads](docs/api.md).
 
 ## Verify
 
@@ -87,7 +94,7 @@ The port above is the current frontend service assignment; use the service's act
 
 Backend tests use **real PostgreSQL**. Foundation tests use savepoints/rollback; workflow/process tests use isolated committed owners/queues with cascading cleanup. They never truncate shared tables or use a second database. Migrate development first. Coverage includes all eight required durability scenarios; see [reliability evidence](docs/reliability.md).
 
-See `PROGRESS.md` for actual commands/results. No browser end-to-end run is claimed; unchanged session forms are covered by prior foundation checks, and the new engine is verified through PostgreSQL, HTTP tests, subprocesses, logs and screenshots.
+See `PROGRESS.md` for actual commands/results, including the Phase 3 browser interaction report. Distinguish real local processing, controlled provider fixtures and live external AI verification.
 
 ## API and architecture
 
@@ -112,10 +119,10 @@ Do not add migrations to production startup or deployment builds. Replit Publish
 
 ## Privacy and limitations
 
-Anonymous sessions are browser-specific, expire, and cannot be recovered after cookie loss. Settings deletes the session, preferences and all owned workflow checkpoints/history, fences active workers and starts fresh. This is not account login, and private resume functionality is not enabled.
+Anonymous sessions are browser-specific, expire, and cannot be recovered after cookie loss. Settings deletes all owned resumes, jobs, results, materials, provider records and workflow history, fences active workers and starts fresh. No original uploaded files are retained. Local deletion does not control provider retention; no automated retention purge is implemented.
 
-The session-creation limiter is a bounded-memory, single-instance guard; reverse proxies may share addresses. Production abuse controls, retention cleanup and supported account authentication must be evaluated before enabling private data and paid provider calls. No exactly-once external processing or guaranteed factual AI output is promised.
+The session-creation limiter is a bounded-memory, single-instance guard; reverse proxies may share addresses. Production abuse controls, retention cleanup and account authentication remain review requirements despite development per-run budgets. No exactly-once external processing or guaranteed factual AI output is promised.
 
 ## Next review gate
 
-Review **Phase 2 — Durable workflow engine** and its verification report. Phase 3 resume/job/AI work requires separate approval; no later phase starts automatically.
+Review **Phase 3 — Real processing** and its verification report. Phase 4 remains a proposal only; no later phase or public publishing starts automatically.

@@ -20,6 +20,13 @@ MESSAGES = {
     "RETRY_AFTER_EXCEEDS_POLICY": "The requested retry delay exceeds the configured maximum. Retry manually only after the service is ready.",
     "WORKER_INTERRUPTED": "Execution ownership was interrupted; completed checkpoints were preserved.",
     "RETRY_BUDGET_EXHAUSTED": "Interrupted attempts exhausted the automatic attempt budget. Resolve the interruption before manual retry.",
+    "JOB_INPUT_REQUIRED": "The public job page could not be retrieved safely. Paste the job description to continue; resume checkpoints are preserved.",
+    "AI_UNAVAILABLE": "Live AI is not configured. Choose an explicitly labeled deterministic test run instead.",
+    "AI_TEMPORARY_FAILURE": "The AI service is temporarily unavailable or timed out.",
+    "AI_RATE_LIMITED": "The AI service requested a delayed retry.",
+    "AI_REJECTED": "The AI service rejected the request. Verify provider configuration before retrying.",
+    "AI_INVALID_OUTPUT": "Structured AI output or its evidence failed validation. Earlier checkpoints were preserved.",
+    "AI_BUDGET_EXHAUSTED": "The persisted AI-call budget was exhausted. Create a new run only after reviewing provider usage.",
 }
 
 

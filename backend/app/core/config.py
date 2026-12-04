@@ -23,6 +23,22 @@ class Settings(BaseSettings):
     workflow_test_controls: bool = False
     workflow_run_limit: int = Field(default=100, ge=1, le=1000)
     workflow_creation_per_minute: int = Field(default=20, ge=1, le=100)
+    max_upload_bytes: int = Field(default=5 * 1024 * 1024, ge=1024, le=5 * 1024 * 1024)
+    max_resume_pages: int = Field(default=30, ge=1, le=60)
+    max_resume_characters: int = Field(default=50000, ge=100, le=50000)
+    max_job_characters: int = Field(default=40000, ge=100, le=40000)
+    max_screening_questions: int = Field(default=10, ge=0, le=10)
+    max_concurrent_analyses: int = Field(default=2, ge=1, le=5)
+    max_ai_calls_per_run: int = Field(default=6, ge=1, le=12)
+    max_material_characters: int = Field(default=6000, ge=100, le=6000)
+    ai_request_timeout_seconds: float = Field(default=35, ge=1, le=50)
+    ai_model: str = Field(default="gpt-5.4-mini", max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")
+    ai_integrations_openai_base_url: SecretStr | None = None
+    ai_integrations_openai_api_key: SecretStr | None = None
+    job_connect_timeout_seconds: float = Field(default=3, ge=0.1, le=10)
+    job_read_timeout_seconds: float = Field(default=8, ge=0.1, le=15)
+    job_max_response_bytes: int = Field(default=1048576, ge=1024, le=2097152)
+    job_max_redirects: int = Field(default=3, ge=0, le=5)
 
     @field_validator("database_url")
     @classmethod

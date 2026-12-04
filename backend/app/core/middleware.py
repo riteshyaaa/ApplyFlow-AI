@@ -47,6 +47,12 @@ class RequestSafetyMiddleware:
         started = time.monotonic()
         status_code = 500
         headers = Headers(scope=scope)
+        limit = self.max_bytes
+        if scope.get("path") == "/api/v1/resumes/upload":
+            from backend.app.core.config import get_settings
+            limit = get_settings().max_upload_bytes + 32768  # Bounded multipart overhead.
+        elif scope.get("path") in {"/api/v1/resumes", "/api/v1/runs"} or scope.get("path", "").endswith("/provide-input"):
+            limit = max(limit, 131072)
 
         async def send_with_headers(message):
             nonlocal status_code
@@ -74,7 +80,7 @@ class RequestSafetyMiddleware:
             length = headers.get("content-length")
             if length:
                 try:
-                    if int(length) < 0 or int(length) > self.max_bytes:
+                    if int(length) < 0 or int(length) > limit:
                         return await reject(413, "REQUEST_TOO_LARGE", "The request exceeds the allowed size.")
                 except ValueError:
                     return await reject(400, "INVALID_LENGTH", "Invalid request length.")
@@ -86,7 +92,7 @@ class RequestSafetyMiddleware:
                     return
                 chunk = message.get("body", b"")
                 size += len(chunk)
-                if size > self.max_bytes:
+                if size > limit:
                     return await reject(413, "REQUEST_TOO_LARGE", "The request exceeds the allowed size.")
                 chunks.append(chunk)
                 if not message.get("more_body", False):

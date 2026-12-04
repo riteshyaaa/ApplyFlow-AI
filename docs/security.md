@@ -9,18 +9,41 @@
 - Parameterized SQLAlchemy queries; no browser-supplied owner field.
 - Request-size limits, origin checks, limited session-creation rate, safe errors and request IDs.
 - Request logging excludes cookies, authorization headers, query strings, request bodies and personal documents.
-- No external AI request, URL retrieval or resume upload in Phase 2.
-- Session deletion removes preferences, runs, checkpoints, attempts and events; active workers are fenced out. The UI confirmation explicitly describes the deletion. Loss of the cookie means loss of access; anonymous sessions are not cross-device accounts.
+- Phase 3 uploads, narrowly allowlisted retrieval and explicitly consented live AI are enabled; the original Phase 2 synthetic interface remains separate.
+- Session deletion removes preferences, resumes, jobs, runs, checkpoints, attempts, events, results, materials and provider records; active workers are fenced out and private browser query caches cleared. Loss of the cookie means loss of access; anonymous sessions are not cross-device accounts.
 
 ## Phase 2 execution controls
 
 - Cookie-derived owner on every workflow query/control; missing and foreign run IDs return the same 404. No owner input field.
-- Pydantic forbids arbitrary workflow versions/types, raw document inputs, queue selection and test-injection fields through REST. Only a fixed synthetic fixture is accepted.
+- Pydantic forbids arbitrary workflow versions/types, owner/queue selection and test-injection fields through REST. Only registered synthetic/analysis schemas are accepted; analysis references an owned persisted resume.
 - Internal failure controls require **both** APP_ENVIRONMENT=test and WORKFLOW_TEST_CONTROLS=true and are accepted only through trusted Python code. Workers independently recheck these gates. Ordinary development/production requests cannot enable faults.
 - Default persistent creation limit: 20 new runs per session/minute and at most 100 retained runs/session, under an owner lock. Idempotent replays bypass new-run quotas. Existing session-creation limiter remains bounded single-process and per observed address.
 - Fenced worker writes check lease owner/generation, state, database time and cancellation under row lock. Terminal runs and deleted owners cannot be resurrected.
 - Events use fixed safe summaries/markers and classified error messages, never raw exception text, raw request contents, cookies, CSRF values or credentials. Post-commit structured logs include only run ID/event type and safe error class.
-- Rate limits are development safeguards, not comprehensive distributed abuse protection. Explicit controls for paid AI budgets, authentication, per-IP mutation throttling and retention cleanup are required before real personal data/providers.
+- Rate limits are development safeguards, not comprehensive distributed abuse protection. Phase 3 adds a six-call reserved budget, two concurrent analyses/session, bounded source/output/token lengths and explicit live-AI consent. Stronger authentication, per-IP mutation throttling and retention cleanup remain production requirements.
+
+## Phase 3 boundaries and verification
+
+Actual PDF parsing, encrypted/scanned/malformed input, body bounds and upload
+spool closure are tested. Every resume/result/material/input continuation uses
+cookie-derived ownership and CSRF for mutations. A two-session API test covers
+foreign resume GET/DELETE, results and continuation. Deletion fencing and atomic
+result rollback are tested against PostgreSQL.
+
+Retrieval permits only exact HTTPS Greenhouse/Lever provider hosts. Scheme,
+credentials, port, IP destinations, lookalike hosts, private DNS, restricted
+responses and unsafe redirects are tested with controlled transports. Checks
+are repeated per hop, with byte/time limits. **No socket-level DNS pinning is
+claimed**; trusted-provider host restriction is deliberate. Arbitrary origins
+require further controlled-egress work.
+
+Structured provider schemas, exact source-evidence validation, deterministic
+scoring, fixed safe events and no AI tools/secret/database context constrain
+prompt injection. See the exact local/live attack verification in PROGRESS.md;
+one fixture is not comprehensive adversarial testing. Screening answers require
+user input; candidate materials reject certain unsupported technology/eligibility
+claims, but generic prose is not formally fact-checked. Mandatory human review,
+provider-retention uncertainty and incomplete PII redaction remain explicit.
 
 ## Risks and later-phase controls
 

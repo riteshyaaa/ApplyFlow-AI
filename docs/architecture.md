@@ -1,6 +1,6 @@
 # Architecture — ApplyFlow AI
 
-## Current implementation — Phase 2
+## Current implementation — Phase 3
 
 ```text
 Browser — React + TypeScript + Vite
@@ -15,13 +15,14 @@ Shared path router
                     └── SQLAlchemy 2 → PostgreSQL
                                            ├── owner-isolated sessions/preferences
                                            ├── runs / steps / attempts / ordered events
-                                           └── synthetic final result on the run row
+                                           ├── durable resumes / jobs / evidence
+                                           └── real results / selected materials / provider usage
                                                 ▲
                            Standalone Python worker (no HTTP request lifetime)
                               short transactions / SKIP LOCKED / fenced leases
 ```
 
-The frontend remains a real application shell connected to the API/database. Phase 2 adds **API-only deterministic development execution**, not AI or resume analysis. The frontend architecture diagram remains **static documentation**, not live execution. Future feature pages are availability notices, not fake runs.
+The frontend now supports resume submission, actual polled execution and persisted evidence-backed results. A separate versioned adapter performs real processing with explicit live AI or local test mode; the original Phase 2 synthetic adapter remains labeled and compatible. The architecture diagram remains **static documentation**, not live execution. See [processing.md](processing.md) for evidence, provider, storage and scoring decisions.
 
 ## Modular monolith and process boundaries
 
@@ -60,7 +61,7 @@ Each service returns typed values and sanitized domain errors. The orchestration
 3. **At-least-once execution:** a worker can crash after an external provider responds but before a checkpoint commits. Idempotent local writes and provider idempotency help; exactly-once external execution is not promised.
 4. **Durable events rather than memory-only pub/sub:** allows reconnect/replay and process restart. Ordered IDs are cursors, not a claim of global wall-clock ordering.
 5. **FastAPI plus generated TS client:** runtime API schemas and the versioned frontend contract must stay aligned; codegen is rerun after contract changes.
-6. **Phase separation:** the approved Phase 2 engine executes eight synthetic markers through a replaceable async adapter. The core does not parse resumes, fetch URLs, call AI or implement a public failure lab.
+6. **Phase separation:** the core orchestrates and fences; versioned adapters perform either synthetic development steps or real analysis. The core itself does not contain provider/scoring/document logic. SSE, live graphs and the public failure lab remain future work.
 7. **Short transactions:** creation, claim, heartbeat, start, checkpoint, failure scheduling and control operations each open a fresh transaction. No transaction spans adapter execution, backoff waiting or process polling.
 8. **Fencing:** every worker mutation locks the run and checks worker ID, monotonically increasing generation, RUNNING status, unexpired database-clock lease and persistent cancellation flag. Deletion and terminal states cannot be undone by an old worker.
 9. **Atomic observability:** checkpoint, attempt outcome, step status and ordered event commit together; final result and run completion join the last checkpoint transaction. Structured worker event logs are emitted only after commit.

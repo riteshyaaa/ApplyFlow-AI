@@ -23,7 +23,7 @@ function Conn({ label, value, health, loading }: { label: string; value?: string
 }
 
 export default function Overview() {
-  usePageMeta('Overview', 'ApplyFlow AI Phase 2: durable synthetic development workflows, backend connection status, architecture and roadmap. No AI or resume processing yet.');
+  usePageMeta('Overview', 'ApplyFlow AI Phase 3: evidence-backed resume analysis against a job description, with durable runs and generated application materials.');
   const foundation = useGetFoundation({ query: { queryKey: getGetFoundationQueryKey(), staleTime: 10 * 60_000 } });
   const health = useGetHealth({ query: { queryKey: getGetHealthQueryKey(), retry: 1 } });
   const ready = useGetReadiness({ query: { queryKey: getGetReadinessQueryKey(), staleTime: 30_000, retry: 1 } });
@@ -35,19 +35,18 @@ export default function Overview() {
       <section className="rise grid gap-8 border-b pb-10 lg:grid-cols-[1fr_300px] lg:items-end">
         <div>
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <Tag tone="primary">Phase {f?.phase ?? 2} · {f?.phase_name ?? 'Durable engine'}</Tag>
-            <Tag>engine API {f ? (f.workflow_enabled ? 'enabled · synthetic only' : 'not enabled') : '...'}</Tag>
+            <Tag tone="primary">Phase {f?.phase ?? 3} · {f?.phase_name ?? 'Resume analysis'}</Tag>
+            <Tag>engine {f ? (f.workflow_enabled ? 'enabled' : 'not enabled') : '...'}</Tag>
           </div>
           <h1 className="max-w-xl text-[28px] font-semibold leading-[1.15] tracking-tight md:text-[34px]" data-testid="text-tagline">
             {f?.tagline ?? 'Smarter applications. Transparent automation.'}
           </h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
-            ApplyFlow AI is being built to help tailor job applications and show how its backend works. This release adds a durable development engine through the REST API: synthetic steps, checkpoints, retries and recovery. Resume analysis and live visualization are not enabled yet.
+            ApplyFlow AI is being built to help tailor job applications and show how its backend works. This release adds resume analysis: submit a resume and a job, follow the run step by step, and review every match alongside the exact resume quote that supports it. Live visualization and full history arrive in Phase 4.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Link to="/new-analysis" data-testid="link-new-analysis" className="group inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
               <Plus className="h-4 w-4" /> New analysis
-              <span className="ml-1 rounded bg-primary-foreground/15 px-1 font-mono text-[10px]">P3</span>
             </Link>
             <Link to="/how-it-works" data-testid="link-how-it-works" className="group inline-flex h-9 items-center gap-1.5 rounded-md border bg-card px-3.5 text-sm font-medium transition-colors hover:bg-muted">
               How it works <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -101,12 +100,12 @@ export default function Overview() {
       </section>
 
       <div className="rise grid gap-5 lg:grid-cols-[1fr_1.2fr]" style={{ animationDelay: '140ms' }}>
-        <Panel title="Your analyses" meta="Not enabled">
+        <Panel title="Your analyses" meta="Phase 3">
           <div className="flex flex-col items-start py-4" data-testid="empty-analyses">
             <div className="flex h-10 w-10 items-center justify-center rounded-md border bg-muted/60"><FileSearch className="h-4 w-4 text-muted-foreground" /></div>
-            <p className="mt-3 text-sm font-medium">No resume analyses are available yet.</p>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">Resume analysis arrives in Phase 3. Synthetic development runs are available through the REST API now; their live execution and history interface arrives in Phase 4.</p>
-            <Link to="/new-analysis" data-testid="link-empty-new-analysis" className="mt-4 text-sm font-medium text-primary hover:underline">What New Analysis will do</Link>
+            <p className="mt-3 text-sm font-medium">Start an evidence-backed analysis.</p>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">Your recent analyses are listed on the New Analysis page. The full history interface arrives in Phase 4.</p>
+            <Link to="/new-analysis" data-testid="link-empty-new-analysis" className="mt-4 text-sm font-medium text-primary hover:underline">Open New Analysis</Link>
           </div>
         </Panel>
         <Panel title="Roadmap" meta="milestones">

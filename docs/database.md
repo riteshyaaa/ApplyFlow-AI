@@ -17,9 +17,9 @@ Migration `0002_workflow_engine` adds four PostgreSQL tables; foundation migrati
 | `af_step_attempts` | UUID, step FK, lifetime attempt number, RUNNING/SUCCEEDED/FAILED/CANCELED/INTERRUPTED, UTC start/end, duration, sanitized error. Unique(step,attempt_number); status/count/duration checks. |
 | `af_workflow_events` | Bigint ID, run/optional-step FKs, per-run positive sequence, event type, bounded application-generated JSONB, UTC creation. Unique(run,sequence_number), which also indexes ordered replay. Global IDs can have gaps after rollback. |
 
-Indexes cover queue/status/retry deadline/creation, owner/creation, lease expiry and FK step/run/attempt lookups. All FKs cascade on owner/run/step deletion. A synthetic final result lives on the single run row; a separate real analysis result table is **not implemented yet**.
+Indexes cover queue/status/retry deadline/creation, owner/creation, lease expiry and FK step/run/attempt lookups. All FKs cascade on owner/run/step deletion. A synthetic final result lives on the single run row; real analysis uses the Phase 3 tables below.
 
-The request fingerprint is SHA-256 of canonical sorted typed JSON, including normalized defaults, excluding the idempotency key. No raw documents are accepted. Parent owner locking plus a PostgreSQL owner/key unique constraint and conflict-safe insert protect concurrent creation.
+The request fingerprint is SHA-256 of canonical sorted typed JSON, including normalized defaults, excluding the idempotency key. Runs reference an owned durable resume; file bytes are never run inputs. Parent owner locking plus a PostgreSQL owner/key unique constraint and conflict-safe insert protect concurrent creation.
 
 Run locking serializes event sequence allocation and all worker/control writes. Claim uses FOR UPDATE SKIP LOCKED. Heartbeats and checkpoint updates check generation + owner + unexpired database-clock lease. Transactions close before adapters execute. Retries persist an absolute deadline and relinquish ownership.
 
@@ -27,7 +27,25 @@ Run creation + eight pending steps + initial events is atomic. Checkpoint + succ
 
 Session deletion locks/deletes the owner and uses database cascades for owned data. Worker writes either commit before deletion and are then removed, or fail fencing after deletion. Workers never recreate missing runs. Deletion intentionally removes the associated audit history too.
 
-## Planned relationships (Phase 3 onward)
+## Phase 3 implemented processing tables
+
+Migration `0003_processing` retains both previous revisions:
+
+| Table | Data and key constraints |
+| --- | --- |
+| `af_resumes` | Owner FK, source type, cleaned extracted text, warnings, creation; no original bytes/name. |
+| `af_analysis_jobs` | Unique run FK, resume FK, pasted/fetched description reference, source URL, schema version, continuation key/hash. |
+| `af_analysis_results` | Run primary/FK, schema version, explicit provider mode, validated profile, job and compatibility JSONB. |
+| `af_generated_materials` | Run FK, unique(run,type), bounded validated content/evidence/claims/warnings/review metadata. |
+| `af_provider_calls` | Run FK, operation/provider/model, attempt, requested/success/failure status, duration, tokens, safe error code. |
+
+Run ownership covers all indirect records. Final result + materials + checkpoint
++ completion event/state are a single fenced transaction. Deleting a resume
+removes linked runs and their private descendants before deleting the input.
+Session deletion cascades every table. There is no automatic physical retention
+cleanup yet. See [processing.md](processing.md) for privacy and continuation rules.
+
+## Reference relationships (applications remain future)
 
 ```text
 sessions (eventual accounts can own/migrate sessions)
@@ -57,7 +75,7 @@ All relationships use foreign keys. Owner/run indexes support lists. History wil
 
 Run creation and pending steps commit together. A step checkpoint and event should commit together. Final analysis/materials/event/status commit atomically. Worker claims will use PostgreSQL row locks (`FOR UPDATE SKIP LOCKED`) and renewable leases; compare ownership before committing step state.
 
-Phase 2 implements the transaction/claim/cascade policies above. The real resume/job/result/material/application tables in this future design do not exist yet. Public demo runs must never share an owner.
+Phases 2–3 implement the transaction/claim/cascade policies above. The conceptual field list is not the migration contract: original filenames and server-saved material edits are intentionally omitted; applications remain future work. Public demo runs must never share an owner.
 
 ## Migration policy
 

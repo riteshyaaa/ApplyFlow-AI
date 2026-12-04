@@ -25,7 +25,7 @@ export default function HowItWorks() {
       <PageHeader
         eyebrow="Architecture"
         title="How ApplyFlow AI is built to work"
-        description="Select a definition to read its metadata. This diagram is not live execution. Phase 2 runs synthetic development steps through the API; real resume and job processing arrives in Phase 3."
+        description="Select a definition to read its metadata. This diagram is not live execution. Phase 3 runs real resume and job analysis; follow an actual run from New Analysis."
       />
       {foundation.isError && <ErrorNotice error={foundation.error} title="Could not load architecture" onRetry={() => foundation.refetch()} retrying={foundation.isFetching} />}
 

@@ -4,7 +4,7 @@ An observable, fault-tolerant job application assistant for the Replit Internshi
 
 ## Current scope and user instructions
 
-- **Phase 2 is authorized by the supplied durable-engine brief. Stop after verifying/reporting Phase 2; do not start Phase 3 without user review.**
+- **Phase 3 is authorized by the supplied real-processing brief. Preserve the durable engine and historical synthetic runs. Stop after Phase 3 verification/reporting; do not start Phase 4 or publish.**
 - Read `PLAN.md` for phase gates and `PROGRESS.md` for actual verification results.
 - Preserve the preferred React/TypeScript/Vite + Python/FastAPI/Pydantic + SQLAlchemy 2/Alembic + PostgreSQL stack.
 - Never substitute decorative fake execution, dashboard metrics or simulated production AI for working backend behavior.
@@ -49,4 +49,4 @@ Use managed artifact workflows for the actual servers. Do not create duplicate w
 
 ## Limits
 
-Phase 2 implements a real durable engine through the REST API using deterministic development markers, not real uploads/AI. No SSE, tracker or public reliability lab. Session deletion cascades workflow history and fences active workers. Anonymous sessions remain unrecoverable after cookie loss. Creation quotas are persistent per-owner; the session-creation guard is single-process. Production publishing and public-URL verification remain deferred.
+Phase 3 adds real PDF/TXT/pasted resume extraction, persisted evidence-backed analysis, deterministic compatibility scoring, selected draft materials, explicit live OpenAI/test modes and polling/results pages. See `docs/processing.md` for limits and trust boundaries. Phase 2 synthetic runs remain separately labeled. No SSE, tracker or public reliability lab. Deletion cascades private results/history and fences active workers. Anonymous sessions remain unrecoverable after cookie loss. Creation quotas are persistent per-owner; the session-creation guard is single-process. Production publishing and public-URL verification remain deferred.

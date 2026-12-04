@@ -1,4 +1,4 @@
-# Phase 2 reliability verification
+# Reliability verification — Phases 2 and 3
 
 ## Executable evidence
 
@@ -46,4 +46,28 @@ claim it passed.
 - Cancel: no checkpoint commits after the cancellation request wins the run lock; already successful checkpoints remain.
 - Session delete: owner history intentionally disappears, so no retained audit trail; missing runs cannot be recreated by workers.
 - Local subprocess tests do not prove production supervision, proxy behavior, large-scale performance or provider idempotency.
-- No real resume, remote URL, paid AI, SSE, tracker, public failure lab or production deployment has been tested/enabled.
+- Phase 3 adds verified real resume processing and paid AI; SSE, tracker, public failure lab and production deployment remain unimplemented/unverified.
+
+## Phase 3 additions
+
+`test_processing_workflows.py` uses the real adapter and PostgreSQL: eight
+checkpoints/results, generation-only transient retry, malformed-output bounded
+correction, manual job continuation without re-parsing, cancellation, session
+deletion fencing and real-result rollback after flush. It starts the actual CLI
+worker, waits for five successful real-analysis checkpoints and a running
+generation step, SIGKILLs it, recovers the lease, starts a replacement and compares
+earlier checkpoint/attempt/timing snapshots exactly.
+
+`test_processing_documents.py` verifies actual PDF/TXT extraction; scoring has
+controlled 80-point and normalized/partial/insufficient fixtures. API tests cover
+PDF-to-persisted-result, two-session isolation, caps, consent and deletion.
+Provider tests use controlled SDK responses/errors, including 429, 503, timeout,
+malformed JSON, reserved budgets and cancellation status. URL tests inject DNS
+and HTTP responses rather than depending on a live job posting.
+
+Deterministic test-mode faults are trusted Python-only controls with the same
+environment gates as Phase 2; live mode ignores them. Synthetic wording does not
+replace real text/evidence/scoring/persistence. The separate live verification
+uses actual OpenAI calls, not fault fixtures. See PROGRESS.md for results and
+limits. Remote AI completion/charges can repeat after an ambiguous crash even
+though fenced database results cannot duplicate.
