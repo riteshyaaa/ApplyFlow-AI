@@ -6,7 +6,28 @@
 
 UTC timezone-aware timestamps are used throughout. An expiry index supports session lifecycle cleanup. Versioned Alembic migrations are explicitly applied to development; application startup never creates tables.
 
-## Planned relationships (Phase 2 onward)
+## Phase 2 implemented durable tables
+
+Migration `0002_workflow_engine` adds four PostgreSQL tables; foundation migration `0001_foundation` remains unchanged:
+
+| Table | Stored data and constraints |
+| --- | --- |
+| `af_workflow_runs` | UUID, owner FK, workflow type/version, queue, status, idempotency key/fingerprint, JSONB input/configuration/final_result, UTC lifecycle timestamps, owner/expiry/generation/heartbeat lease, next-attempt deadline, cancellation, sanitized error, last event sequence. Unique(owner_id,idempotency_key); state/counter checks. |
+| `af_workflow_steps` | UUID, run FK, key/order, state, lifetime + current-cycle attempt counters, latest timing, fixed safe summaries, JSONB checkpoint, sanitized error. Unique(run,key), unique(run,order); state/counter/duration checks. |
+| `af_step_attempts` | UUID, step FK, lifetime attempt number, RUNNING/SUCCEEDED/FAILED/CANCELED/INTERRUPTED, UTC start/end, duration, sanitized error. Unique(step,attempt_number); status/count/duration checks. |
+| `af_workflow_events` | Bigint ID, run/optional-step FKs, per-run positive sequence, event type, bounded application-generated JSONB, UTC creation. Unique(run,sequence_number), which also indexes ordered replay. Global IDs can have gaps after rollback. |
+
+Indexes cover queue/status/retry deadline/creation, owner/creation, lease expiry and FK step/run/attempt lookups. All FKs cascade on owner/run/step deletion. A synthetic final result lives on the single run row; a separate real analysis result table is **not implemented yet**.
+
+The request fingerprint is SHA-256 of canonical sorted typed JSON, including normalized defaults, excluding the idempotency key. No raw documents are accepted. Parent owner locking plus a PostgreSQL owner/key unique constraint and conflict-safe insert protect concurrent creation.
+
+Run locking serializes event sequence allocation and all worker/control writes. Claim uses FOR UPDATE SKIP LOCKED. Heartbeats and checkpoint updates check generation + owner + unexpired database-clock lease. Transactions close before adapters execute. Retries persist an absolute deadline and relinquish ownership.
+
+Run creation + eight pending steps + initial events is atomic. Checkpoint + success attempt + step completion + event is atomic. The last checkpoint also commits the single final result + run completion event/state atomically. The failure-injection test raises **after SQL flush but before commit**; no schema or live data damage is used.
+
+Session deletion locks/deletes the owner and uses database cascades for owned data. Worker writes either commit before deletion and are then removed, or fail fencing after deletion. Workers never recreate missing runs. Deletion intentionally removes the associated audit history too.
+
+## Planned relationships (Phase 3 onward)
 
 ```text
 sessions (eventual accounts can own/migrate sessions)
@@ -36,7 +57,7 @@ All relationships use foreign keys. Owner/run indexes support lists. History wil
 
 Run creation and pending steps commit together. A step checkpoint and event should commit together. Final analysis/materials/event/status commit atomically. Worker claims will use PostgreSQL row locks (`FOR UPDATE SKIP LOCKED`) and renewable leases; compare ownership before committing step state.
 
-Session deletion in Phase 1 removes its settings and invalidates its cookie. Later owner-owned records must use explicit cascading deletion policies and cancel running work before deleting personal information. Public demo runs must never share an owner.
+Phase 2 implements the transaction/claim/cascade policies above. The real resume/job/result/material/application tables in this future design do not exist yet. Public demo runs must never share an owner.
 
 ## Migration policy
 

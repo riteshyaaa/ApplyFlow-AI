@@ -4,7 +4,7 @@
 
 Build an observable, fault-tolerant job application assistant for the Replit Internship Challenge, “Build an App that Shows Its Work.”
 
-**This delivery stops after Phase 1.** No workflow execution, resume processing, AI generation, tracker, live events, or failure injection is implemented before the foundation is reviewed. Never present planned behavior as working behavior.
+**The subsequent Phase 2 brief authorized the durable engine. This delivery stops after Phase 2 for review.** Phase 1 is retained; Phase 3 resume/AI processing, SSE/React Flow, tracker, public reliability lab and publishing remain unauthorized. Never present planned behavior as working behavior.
 
 ## Phase 0 — design before application code
 
@@ -18,7 +18,7 @@ Build an observable, fault-tolerant job application assistant for the Replit Int
 
 The first usable product (later phases) must accept a resume and job description, persist a run and its checkpoints in PostgreSQL, perform evidence-based compatibility analysis, stream actual execution to React Flow, demonstrate bounded retries and interruption recovery, and offer an isolated, labeled public demo. Never submit applications automatically.
 
-## Phase 1 — foundation (current implementation scope)
+## Phase 1 — foundation (completed baseline)
 
 1. Scaffold a strict TypeScript React/Vite frontend and Python/FastAPI API.
 2. Configure Pydantic settings with required PostgreSQL connectivity and no embedded credentials.
@@ -42,11 +42,24 @@ The first usable product (later phases) must accept a resume and job description
 - No later-phase feature is accidentally enabled or falsely advertised as implemented.
 - Phase 1 report includes files, decisions, commands, tests, limitations, issues, acceptance status, and next phase.
 
-## Subsequent phases — planned, not implemented
+## Phase 2 — implemented and verified
+
+- [x] Preserve the 42-test backend / 10-test frontend baseline.
+- [x] Add PostgreSQL runs, steps, attempts and ordered events through Alembic.
+- [x] Implement explicit state transitions, a standalone worker, SKIP LOCKED claims, renewable leases and generation fencing.
+- [x] Execute eight deterministic development steps through a replaceable structured adapter.
+- [x] Persist atomic checkpoints/final result, bounded retries, deadlines, cancellation and recovery.
+- [x] Expose session/CSRF-protected owner-scoped REST creation/list/detail/steps/history/retry/resume/cancel.
+- [x] Prove scenarios A–H against real PostgreSQL, including actual process kill/restart and competing worker processes.
+- [x] Retain truthful frontend availability; do not enable Phase 3/4/5/6/8 features.
+
+The current report is in `PROGRESS.md`. Stop for review before Phase 3.
+
+## Phase roadmap
 
 | Phase | Scope | Acceptance gate |
 | --- | --- | --- |
-| 2 — workflow engine | Runs, steps, attempts, legal transitions, worker leases/heartbeats, checkpoints, events, bounded retry, persistent cancellation and restart recovery. Use deterministic adapters initially. | PostgreSQL integration tests prove concurrent claims are exclusive, completed checkpoints survive restart, retries are bounded, cancellation persists, and final data/event commits are atomic. |
+| 2 — workflow engine (implemented) | Runs, steps, attempts, transitions, standalone worker, leases/fencing, checkpoints/events, retries, cancellation and restart recovery using deterministic adapters. | Passed PostgreSQL and real-subprocess verification; see Phase 2 report. |
 | 3 — core processing | PDF/TXT parsing, pasted job input, allowlisted safe URL retrieval, evidence extraction, weighted scoring, real AI adapter plus labeled deterministic demo, schema validation and final persistence. | Known fixtures produce explainable normalized scores; unsupported claims are flagged; file/URL limits and provider failures are tested. |
 | 4 — live execution | React Flow, SSE replay cursors, deduplication, timeline, inspector, accessible list alternative, cancellation/resume/retry and historical replay. | Actual backend state drives every node; refresh/reconnect loses no events; replay is visibly distinct from live mode. |
 | 5 — productivity | Editable results, tracker CRUD, filters, actual persisted dashboard aggregates, copy and Markdown/JSON export, architecture page. | Owner-isolated create/edit/delete and exports work; Applied requires explicit confirmation; duplicate normalized job URLs are prevented. |

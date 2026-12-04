@@ -18,7 +18,7 @@ class JsonFormatter(logging.Formatter):
             "level": record.levelname.lower(),
             "event": record.getMessage(),
         }
-        for name in ("request_id", "method", "route", "status", "duration_ms", "error_type"):
+        for name in ("request_id", "method", "route", "status", "duration_ms", "error_type", "run_id", "event_type"):
             if hasattr(record, name):
                 result[name] = getattr(record, name)
         return json.dumps(result)

@@ -23,7 +23,7 @@ function Conn({ label, value, health, loading }: { label: string; value?: string
 }
 
 export default function Overview() {
-  usePageMeta('Overview', 'ApplyFlow AI Phase 1 foundation: live backend connection status, planned workflow architecture and roadmap. Smarter applications, transparent automation.');
+  usePageMeta('Overview', 'ApplyFlow AI Phase 2: durable synthetic development workflows, backend connection status, architecture and roadmap. No AI or resume processing yet.');
   const foundation = useGetFoundation({ query: { queryKey: getGetFoundationQueryKey(), staleTime: 10 * 60_000 } });
   const health = useGetHealth({ query: { queryKey: getGetHealthQueryKey(), retry: 1 } });
   const ready = useGetReadiness({ query: { queryKey: getGetReadinessQueryKey(), staleTime: 30_000, retry: 1 } });
@@ -35,14 +35,14 @@ export default function Overview() {
       <section className="rise grid gap-8 border-b pb-10 lg:grid-cols-[1fr_300px] lg:items-end">
         <div>
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <Tag tone="primary">Phase {f?.phase ?? 1} · {f?.phase_name ?? 'Foundation'}</Tag>
-            <Tag>workflow {f ? (f.workflow_enabled ? 'enabled' : 'not enabled') : '...'}</Tag>
+            <Tag tone="primary">Phase {f?.phase ?? 2} · {f?.phase_name ?? 'Durable engine'}</Tag>
+            <Tag>engine API {f ? (f.workflow_enabled ? 'enabled · synthetic only' : 'not enabled') : '...'}</Tag>
           </div>
           <h1 className="max-w-xl text-[28px] font-semibold leading-[1.15] tracking-tight md:text-[34px]" data-testid="text-tagline">
             {f?.tagline ?? 'Smarter applications. Transparent automation.'}
           </h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
-            ApplyFlow AI helps you tailor job applications and shows every step its backend takes to get there. No black box, no spinner hiding the work. This release lays the foundation: service health, sessions and the documented architecture.
+            ApplyFlow AI is being built to help tailor job applications and show how its backend works. This release adds a durable development engine through the REST API: synthetic steps, checkpoints, retries and recovery. Resume analysis and live visualization are not enabled yet.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Link to="/new-analysis" data-testid="link-new-analysis" className="group inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
@@ -104,8 +104,8 @@ export default function Overview() {
         <Panel title="Your analyses" meta="Not enabled">
           <div className="flex flex-col items-start py-4" data-testid="empty-analyses">
             <div className="flex h-10 w-10 items-center justify-center rounded-md border bg-muted/60"><FileSearch className="h-4 w-4 text-muted-foreground" /></div>
-            <p className="mt-3 text-sm font-medium">Nothing has run yet, and nothing is pretending to.</p>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">Analyses arrive with the workflow engine in Phase 3. When they do, each run will appear here with its full step trace.</p>
+            <p className="mt-3 text-sm font-medium">No resume analyses are available yet.</p>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">Resume analysis arrives in Phase 3. Synthetic development runs are available through the REST API now; their live execution and history interface arrives in Phase 4.</p>
             <Link to="/new-analysis" data-testid="link-empty-new-analysis" className="mt-4 text-sm font-medium text-primary hover:underline">What New Analysis will do</Link>
           </div>
         </Panel>

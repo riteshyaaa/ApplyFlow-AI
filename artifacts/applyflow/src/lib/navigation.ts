@@ -11,7 +11,7 @@ export interface NavItem {
   availableInPhase: number;
 }
 
-export const CURRENT_PHASE = 1;
+export const CURRENT_PHASE = 2;
 
 export const NAV_ITEMS: NavItem[] = [
   { key: 'overview', path: '/', label: 'Overview', group: 'workspace', availableInPhase: 1 },
@@ -58,19 +58,19 @@ export const AVAILABILITY_COPY: Partial<Record<NavKey, AvailabilityCopy>> = {
       'A step-by-step run view showing each stage as it actually executes',
       'Inputs, outputs and timing recorded per step, never hidden behind a spinner',
     ],
-    whyNotYet: 'The workflow engine and AI provider are not connected in Phase 1. Starting an analysis here would require faking results, so the action is withheld until it is real.',
+    whyNotYet: 'Phase 2 provides a real durable engine through the development API using synthetic markers only. Resume processing and AI are not connected; this form becomes available in Phase 3.',
   },
   applications: {
     title: 'Applications',
     summary: 'A tracker for every role you apply to, linked to the analysis that shaped each application.',
     whatWillExist: ['Application records with status changes', 'Links back to the analysis run that produced them', 'Notes and follow-up dates'],
-    whyNotYet: 'Application storage depends on the analysis workflow. No application data is collected or shown in Phase 1.',
+    whyNotYet: 'Application storage depends on real resume/job analysis. No application data is collected or shown in Phase 2.',
   },
   history: {
     title: 'History',
     summary: 'A durable log of past workflow runs, including what each step received and returned.',
     whatWillExist: ['Run-by-run audit trail', 'Per-step inputs, outputs and errors', 'Re-open a past run to see exactly what happened'],
-    whyNotYet: 'There are no runs to record yet. History appears once real executions exist.',
+    whyNotYet: 'Development run history is persisted and available through the REST API in Phase 2. This user-facing history interface arrives with the live execution experience in Phase 4.',
   },
   'reliability-lab': {
     title: 'Reliability Lab',

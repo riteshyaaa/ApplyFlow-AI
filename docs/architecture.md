@@ -1,6 +1,6 @@
 # Architecture — ApplyFlow AI
 
-## Current foundation
+## Current implementation — Phase 2
 
 ```text
 Browser — React + TypeScript + Vite
@@ -13,14 +13,19 @@ Shared path router
                     ├── safe request IDs and structured logs
                     ├── anonymous-session ownership + CSRF
                     └── SQLAlchemy 2 → PostgreSQL
-                                           └── owner-isolated sessions/preferences
+                                           ├── owner-isolated sessions/preferences
+                                           ├── runs / steps / attempts / ordered events
+                                           └── synthetic final result on the run row
+                                                ▲
+                           Standalone Python worker (no HTTP request lifetime)
+                              short transactions / SKIP LOCKED / fenced leases
 ```
 
-The Phase 1 frontend is a real application shell connected to the real API and database. The architecture diagram is **static documentation**, not an executing workflow. Future feature pages are honest availability notices, not fake runs.
+The frontend remains a real application shell connected to the API/database. Phase 2 adds **API-only deterministic development execution**, not AI or resume analysis. The frontend architecture diagram remains **static documentation**, not live execution. Future feature pages are availability notices, not fake runs.
 
-## Planned modular monolith
+## Modular monolith and process boundaries
 
-One API codebase separates transport, configuration, database models/repositories, processing services and orchestration. A PostgreSQL-backed worker will run alongside the API on an always-on deployment. No Redis, Kafka, distributed microservices or external queue is needed for this scope.
+One codebase separates transport, configuration, database models/repositories, processing adapters and orchestration. A standalone PostgreSQL-backed worker runs separately from FastAPI in development. An always-on production worker remains a deployment requirement, not a verified deployment. No Redis, Kafka, distributed microservices or external queue is needed.
 
 ```text
 POST /runs → transactional run + pending steps → immediate run ID
@@ -31,7 +36,8 @@ POST /runs → transactional run + pending steps → immediate run ID
                                                   │
                    checkpoint + ordered event in one transaction
                                                   │
-             PostgreSQL event log → SSE with cursor replay → React Flow
+             PostgreSQL event log → paginated REST history (implemented)
+                                  → SSE / React Flow (future Phase 4 only)
 ```
 
 Each service returns typed values and sanitized domain errors. The orchestration layer alone advances states, schedules retries and controls leases. Frontend timers must never synthesize processing state or duration.
@@ -54,6 +60,9 @@ Each service returns typed values and sanitized domain errors. The orchestration
 3. **At-least-once execution:** a worker can crash after an external provider responds but before a checkpoint commits. Idempotent local writes and provider idempotency help; exactly-once external execution is not promised.
 4. **Durable events rather than memory-only pub/sub:** allows reconnect/replay and process restart. Ordered IDs are cursors, not a claim of global wall-clock ordering.
 5. **FastAPI plus generated TS client:** runtime API schemas and the versioned frontend contract must stay aligned; codegen is rerun after contract changes.
-6. **No workflow features in Phase 1:** build and verify the foundation before introducing workers, AI calls or realistic-looking demo execution.
+6. **Phase separation:** the approved Phase 2 engine executes eight synthetic markers through a replaceable async adapter. The core does not parse resumes, fetch URLs, call AI or implement a public failure lab.
+7. **Short transactions:** creation, claim, heartbeat, start, checkpoint, failure scheduling and control operations each open a fresh transaction. No transaction spans adapter execution, backoff waiting or process polling.
+8. **Fencing:** every worker mutation locks the run and checks worker ID, monotonically increasing generation, RUNNING status, unexpired database-clock lease and persistent cancellation flag. Deletion and terminal states cannot be undone by an old worker.
+9. **Atomic observability:** checkpoint, attempt outcome, step status and ordered event commit together; final result and run completion join the last checkpoint transaction. Structured worker event logs are emitted only after commit.
 
 Related: [database design](database.md), [API contracts](api.md), [workflow lifecycle](workflow.md), [security](security.md), [deployment](deployment.md).

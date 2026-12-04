@@ -4,7 +4,7 @@ An observable, fault-tolerant job application assistant for the Replit Internshi
 
 ## Current scope and user instructions
 
-- **Stop after Phase 1 for user review. Do not begin Phase 2 without their approval.**
+- **Phase 2 is authorized by the supplied durable-engine brief. Stop after verifying/reporting Phase 2; do not start Phase 3 without user review.**
 - Read `PLAN.md` for phase gates and `PROGRESS.md` for actual verification results.
 - Preserve the preferred React/TypeScript/Vite + Python/FastAPI/Pydantic + SQLAlchemy 2/Alembic + PostgreSQL stack.
 - Never substitute decorative fake execution, dashboard metrics or simulated production AI for working backend behavior.
@@ -15,8 +15,9 @@ An observable, fault-tolerant job application assistant for the Replit Internshi
 
 - `pnpm --filter @workspace/api-server run dev` — starts FastAPI on managed `PORT`.
 - `pnpm --filter @workspace/applyflow run dev` — starts the React frontend.
+- `python -m backend.app.workflows.worker` — standalone durable development worker.
 - `python -m backend.migrate` — explicit **development-only** Alembic upgrade.
-- `python -m pytest backend/tests -q` — PostgreSQL-backed foundation tests; all created test data rolls back.
+- `python -m pytest backend/tests -q` — PostgreSQL-backed foundation and workflow tests; rollback fixtures plus isolated committed owners/queues with cascading cleanup.
 - `pnpm --filter @workspace/applyflow test` — frontend Vitest tests.
 - `pnpm run typecheck` — workspace TypeScript/Python syntax checks.
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks/schemas after contract changes.
@@ -38,14 +39,14 @@ Use managed artifact workflows for the actual servers. Do not create duplicate w
 
 - `/api/*` and `/` share one public origin; no custom API hostname or permissive CORS.
 - Phase 1 uses isolated random anonymous sessions, not a password/login system. The cookie is HttpOnly/Secure/SameSite=Lax. Never expose its token to JavaScript or logs.
-- PostgreSQL session settings prove ownership and persistence; they do not imply job workflows are enabled.
+- Phase 2 workflows are synthetic development fixtures only. Engine availability never implies AI or resume processing.
 - SQLAlchemy/Alembic owns application tables. The unused Drizzle scaffold is not the schema source of truth; do not run its push command over these tables.
 - No schema mutation at API startup or deploy build. Replit Publish handles managed production schema changes; development migrations are explicit or run through the development post-merge hook.
 - Readiness checks the actual required schema, not Alembic version-row contents, which Publish does not migrate as data.
-- The current foundation API is stateless between requests; the future durable worker should use Reserved VM compute, leases and checkpoints.
+- The API remains stateless between requests; the standalone worker uses PostgreSQL queue/leases/checkpoints. Production always-on supervision is deferred and must be verified before publishing.
 - Python dependencies are pinned in `pyproject.toml` and `uv.lock`; keep the direct-dependency `backend/requirements.txt` aligned if changing them.
 - `scripts/post-merge.sh` installs frozen dependencies and applies development Alembic migrations.
 
 ## Limits
 
-No workflow engine, upload, AI processing, SSE, tracker or reliability demo is implemented in Phase 1. Anonymous sessions expire and cannot be recovered on other devices or after cookie loss. Rate limiting is a bounded single-process guard. Production publishing and public-URL verification are deferred until the later deployment phase.
+Phase 2 implements a real durable engine through the REST API using deterministic development markers, not real uploads/AI. No SSE, tracker or public reliability lab. Session deletion cascades workflow history and fences active workers. Anonymous sessions remain unrecoverable after cookie loss. Creation quotas are persistent per-owner; the session-creation guard is single-process. Production publishing and public-URL verification remain deferred.

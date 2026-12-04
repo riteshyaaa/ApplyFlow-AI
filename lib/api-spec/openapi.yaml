@@ -1,11 +1,25 @@
 openapi: 3.1.0
 info:
   title: Api
-  version: 0.1.0
-  description: ApplyFlow AI Phase 1 foundation. Workflow execution is not enabled.
+  version: 0.2.0
+  description: ApplyFlow AI foundation and durable deterministic development engine. No AI, resume processing or SSE.
 servers:
   - url: /api
 paths:
+  /v1/runs:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs"
+  /v1/runs/{run_id}:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}"
+  /v1/runs/{run_id}/steps:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1steps"
+  /v1/runs/{run_id}/history:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1history"
+  /v1/runs/{run_id}/retry:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1retry"
+  /v1/runs/{run_id}/resume:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1resume"
+  /v1/runs/{run_id}/cancel:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1cancel"
   /healthz:
     get:
       operationId: healthCheck

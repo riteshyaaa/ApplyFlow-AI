@@ -151,7 +151,7 @@ export default function SettingsPage() {
           </Panel>
 
           <Panel title="Delete session" className="border-destructive/25">
-            <p className="text-sm text-muted-foreground">Removes this session and its saved preferences from the server. A new anonymous session starts immediately. This cannot be undone.</p>
+            <p className="text-sm text-muted-foreground">Permanently removes this session, its preferences, workflow runs, checkpoints and execution history. Active workers lose access and stop cooperatively. A new anonymous session starts immediately. This cannot be undone.</p>
             {end.isError && <div className="mt-3"><ErrorNotice error={end.error} title="Could not delete session" /></div>}
             <AlertDialog>
               <AlertDialogTrigger asChild>
@@ -163,7 +163,7 @@ export default function SettingsPage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete this session?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Workspace "{s?.workspace_name}" and its theme preference will be permanently removed. You will continue with a fresh anonymous session.
+                    Workspace "{s?.workspace_name}", its preferences and all workflow runs, checkpoints and history will be permanently removed. Active executions will lose ownership. You will continue with a fresh anonymous session.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

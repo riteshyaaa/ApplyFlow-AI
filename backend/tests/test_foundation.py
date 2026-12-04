@@ -49,10 +49,10 @@ def test_readiness_fails_safely_when_schema_unavailable(app):
 
 def test_foundation_is_metadata_not_execution(client):
     data = client.get("/api/v1/foundation").json()
-    assert data["phase"] == 1
-    assert data["workflow_enabled"] is False
+    assert data["phase"] == 2
+    assert data["workflow_enabled"] is True
     assert len(data["workflow_steps"]) == 8
-    assert all(m["status"] == "planned" for m in data["milestones"] if m["phase"] > 1)
+    assert all(m["status"] == "planned" for m in data["milestones"] if m["phase"] > 2)
 
 
 def test_secure_cookie_and_hashed_storage(client, db):
@@ -211,7 +211,8 @@ def test_openapi_documents_foundation_endpoints(client):
     assert response.status_code == 200
     paths = response.json()["paths"]
     assert "/api/v1/session" in paths
-    assert "/api/v1/runs" not in paths
+    assert "/api/v1/runs" in paths
+    assert "/api/v1/runs/{run_id}/events" not in paths  # SSE remains out of scope.
     assert client.get("/api/docs").status_code == 200
 
 
