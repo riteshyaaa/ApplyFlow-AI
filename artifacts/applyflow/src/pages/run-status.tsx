@@ -1,232 +1,373 @@
-import { useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Ban, Check, CircleDashed, Loader2, RotateCw, X } from 'lucide-react';
+import { ArrowRight, Ban, History, LayoutList, Network, Play, RotateCw } from 'lucide-react';
 import {
-  getGetRunQueryKey, getGetRunStepsQueryKey, getListRunsQueryKey, useCancelRun, useGetRun, useGetRunSteps,
-  useProvideRunInput, useRetryRun, type StepView,
+  getListRunSummariesQueryKey, useCancelRun, useProvideRunInput, useResumeRun, useRetryRun, type ObservedEvent,
 } from '@workspace/api-client-react';
 import { ErrorNotice, Kv, PageHeader, Panel, Tag } from '@/components/af/primitives';
 import { Textarea } from '@/components/ui/textarea';
 import { useAppSession } from '@/hooks/use-app-session';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { cn } from '@/lib/utils';
-import {
-  MIN_TEXT, canCancel, canRetry, humanizeKey, isTerminal, needsJobInput, normStatus, statusLabel, statusTone, summarizeSteps,
-} from '@/lib/analysis';
+import { MIN_TEXT, humanizeKey, isTerminal, normStatus, statusLabel, statusTone } from '@/lib/analysis';
+import { useRunObservability } from '@/features/execution/use-run-observability';
+import { useReplayHistory, useReplayPlayer } from '@/features/execution/use-replay';
+import { continuationKey, fmtMs, fmtTime, isSyntheticMode, modeLabel } from '@/features/execution/format';
+import { ConnectionBadge, connectionDetail } from '@/features/execution/components/connection-badge';
+import { WorkflowGraph, type GraphStep } from '@/features/execution/components/workflow-graph';
+import { StepList } from '@/features/execution/components/step-list';
+import { StepInspector } from '@/features/execution/components/step-inspector';
+import { EventTimeline } from '@/features/execution/components/event-timeline';
+import { PerformancePanel } from '@/features/execution/components/performance-panel';
+import { ReplayBar } from '@/features/execution/components/replay-bar';
+import { StatusGlyph } from '@/features/execution/components/status-glyph';
 
-function StepIcon({ status }: { status: string }) {
-  const s = normStatus(status);
-  if (s === 'SUCCEEDED') return <Check className="h-3.5 w-3.5 text-ok" />;
-  if (s === 'FAILED') return <X className="h-3.5 w-3.5 text-destructive" />;
-  if (s === 'CANCELED') return <Ban className="h-3.5 w-3.5 text-muted-foreground" />;
-  if (s === 'RUNNING' || s === 'RETRYING') return <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />;
-  return <CircleDashed className="h-3.5 w-3.5 text-muted-foreground/60" />;
+function useNow(active: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [active]);
+  return now;
 }
 
-function StepRow({ step, index, isCurrent }: { step: StepView; index: number; isCurrent: boolean }) {
-  return (
-    <li className={cn('flex gap-3 px-4 py-3', isCurrent && 'bg-accent/40')} data-testid={`row-step-${step.step_key}`}>
-      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-card"><StepIcon status={step.status} /></span>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[11px] text-muted-foreground">{String(index + 1).padStart(2, '0')}</span>
-          <span className="text-sm font-medium">{humanizeKey(step.step_key)}</span>
-          <Tag tone={statusTone(step.status)}>{statusLabel(step.status)}</Tag>
-          {step.attempt_count > 1 && <Tag>attempt {step.attempt_count}</Tag>}
-          {step.duration_ms != null && <span className="font-mono text-[11px] text-muted-foreground">{(step.duration_ms / 1000).toFixed(2)}s</span>}
-        </div>
-        {step.output_summary && <p className="mt-1 text-xs text-muted-foreground">{step.output_summary}</p>}
-        {step.error_message && (
-          <p className="mt-1 text-xs text-destructive" data-testid={`text-step-error-${step.step_key}`}>
-            {step.error_code ? <span className="font-mono">{step.error_code}: </span> : null}{step.error_message}
-          </p>
-        )}
-      </div>
-    </li>
-  );
-}
+const btnBase = 'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium disabled:opacity-50';
 
 export default function RunStatusPage() {
   const { runId = '' } = useParams();
-  usePageMeta('Analysis run', 'Live status of a resume analysis run.');
+  const [params, setParams] = useSearchParams();
+  const replaying = params.get('view') === 'replay';
+  usePageMeta('Run execution', 'Live, evidence-based view of a workflow run: steps, attempts, events and measured timing.');
   const qc = useQueryClient();
   const session = useAppSession();
   const csrf = session.data?.csrf_token;
   const headers = csrf ? { 'X-CSRF-Token': csrf } : undefined;
-  const enabled = !!session.data && !!runId;
+  const isMobile = useIsMobile();
 
-  const run = useGetRun(runId, {
-    query: {
-      queryKey: getGetRunQueryKey(runId), enabled,
-      refetchInterval: (q) => (q.state.data && isTerminal(q.state.data.status) ? false : q.state.error ? false : 1000),
-    },
-  });
-  const terminal = run.data ? isTerminal(run.data.status) : false;
-  const steps = useGetRunSteps(runId, {
-    query: {
-      queryKey: getGetRunStepsQueryKey(runId), enabled,
-      refetchInterval: terminal || run.isError ? false : 1000,
-    },
-  });
+  const live = useRunObservability(runId, !!session.data && !!runId);
+  const { state, connection } = live;
+  const snap = state.snapshot;
 
-  const refresh = async () => {
-    await Promise.all([
-      qc.invalidateQueries({ queryKey: getGetRunQueryKey(runId) }),
-      qc.invalidateQueries({ queryKey: getGetRunStepsQueryKey(runId) }),
-      qc.invalidateQueries({ queryKey: getListRunsQueryKey() }),
-    ]);
-  };
-  const retry = useRetryRun({ request: { headers }, mutation: { onSettled: refresh } });
-  const cancel = useCancelRun({ request: { headers }, mutation: { onSettled: refresh } });
-  const provide = useProvideRunInput({ request: { headers }, mutation: { onSettled: refresh } });
-
-  const [jd, setJd] = useState('');
-  const provideKey = useRef<{ text: string; key: string } | null>(null);
+  const [view, setView] = useState<'graph' | 'list' | null>(null);
+  const effectiveView = view ?? (isMobile ? 'list' : 'graph');
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [selectedSeq, setSelectedSeq] = useState<number | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [jd, setJd] = useState('');
 
-  const r = run.data;
-  const sum = summarizeSteps(steps.data);
+  useEffect(() => { setSelectedKey(null); setSelectedSeq(null); setConfirmCancel(false); setJd(''); }, [runId]);
+
+  const onSettled = () => { void qc.invalidateQueries({ queryKey: getListRunSummariesQueryKey() }); };
+  const onSuccess = () => { live.reopen(); };
+  const retry = useRetryRun({ request: { headers }, mutation: { onSuccess, onSettled } });
+  const resume = useResumeRun({ request: { headers }, mutation: { onSuccess, onSettled } });
+  const cancel = useCancelRun({ request: { headers }, mutation: { onSuccess, onSettled } });
+  const provide = useProvideRunInput({ request: { headers }, mutation: { onSuccess, onSettled } });
+
+  // Replay: separate GET-only state through the snapshot watermark.
+  const watermarkRef = useRef<number | null>(null);
+  if (replaying && watermarkRef.current == null && snap) watermarkRef.current = snap.last_event_sequence;
+  if (!replaying) watermarkRef.current = null;
+  const replayHistory = useReplayHistory(runId, watermarkRef.current, replaying);
+  const replayEvents = useMemo(() => (replayHistory.status === 'ready' ? replayHistory.events : []), [replayHistory.status, replayHistory.events]);
+  const player = useReplayPlayer(replayEvents);
+  const replayActive = replaying && replayHistory.status === 'ready';
+
+  const terminal = snap ? isTerminal(snap.run.status) : false;
+  const now = useNow(!!snap && !terminal && !replaying);
+
+  const steps: GraphStep[] = useMemo(() => {
+    if (!snap) return [];
+    const byKey = new Map(snap.steps.map((s) => [s.step_key, s]));
+    const defs = snap.definition.length
+      ? snap.definition
+      : [...snap.steps].sort((a, b) => a.step_order - b.step_order).map((s, i, arr) => ({ step_key: s.step_key, title: humanizeKey(s.step_key), purpose: '', dependencies: i ? [arr[i - 1].step_key] : [] }));
+    return defs.map((d) => {
+      const s = byKey.get(d.step_key);
+      if (replayActive) {
+        const r = player.view.steps[d.step_key];
+        return { key: d.step_key, title: d.title, dependencies: d.dependencies, status: r?.status ?? 'PENDING', attempts: r?.attempts.length ?? 0, durationMs: r?.durationMs ?? null, checkpoint: false };
+      }
+      return { key: d.step_key, title: d.title, dependencies: d.dependencies, status: s?.status ?? 'PENDING', attempts: s?.attempt_count ?? 0, durationMs: s?.duration_ms ?? null, checkpoint: !!s?.checkpoint_available };
+    });
+  }, [snap, replayActive, player.view]);
+
+  const currentKey = replayActive ? (player.view.current?.step_key ?? null) : (snap?.current_step_key ?? null);
+  const activeKey = selectedKey ?? currentKey ?? steps[0]?.key ?? null;
+
+  const selectEvent = (ev: ObservedEvent) => {
+    setSelectedSeq(ev.sequence_number);
+    if (ev.step_key) setSelectedKey(ev.step_key);
+    if (replayActive) {
+      const idx = replayEvents.findIndex((e) => e.sequence_number === ev.sequence_number);
+      if (idx >= 0) player.seek(idx + 1);
+    }
+  };
 
   if (!runId) return <ErrorNotice error="No run ID was given." title="Missing run" />;
 
-  if (run.isLoading || session.isLoading) {
-    return (
-      <div className="space-y-4">
-        <div className="h-20 animate-pulse rounded-lg bg-muted" />
-        <div className="h-64 animate-pulse rounded-lg bg-muted" />
-      </div>
-    );
-  }
-  if (run.isError || !r) {
-    const status = (run.error as { status?: number } | null)?.status;
+  if (state.revoked || connection === 'revoked') {
     return (
       <div className="space-y-5">
-        <PageHeader eyebrow="Analysis run" title={status === 404 ? 'Run not found' : 'Could not load run'} description={status === 404 ? 'This run does not exist or belongs to a different session.' : undefined} />
-        {status !== 404 && <ErrorNotice error={run.error} title="Could not load run" onRetry={() => run.refetch()} retrying={run.isFetching} />}
-        <Link to="/new-analysis" className="text-sm font-medium text-primary hover:underline" data-testid="link-back-new">Start a new analysis</Link>
+        <PageHeader eyebrow="Run" title="Access to this run ended" description="The server reported that this session can no longer read the run. Private run state was cleared from this page." />
+        <Link to="/history" className="text-sm font-medium text-primary hover:underline" data-testid="link-history">Go to history</Link>
       </div>
     );
   }
 
-  const status = normStatus(r.status);
-  const jdValid = jd.trim().length >= MIN_TEXT && jd.trim().length <= 40000;
-
-  function submitJd() {
-    if (!jdValid || !csrf) return;
-    const text = jd.trim();
-    if (!provideKey.current || provideKey.current.text !== text) provideKey.current = { text, key: `ui-${crypto.randomUUID()}` };
-    provide.mutate({ runId, data: { description: text, idempotency_key: provideKey.current.key } });
+  if (live.loadError && !snap) {
+    const status = (live.loadError as { status?: number } | null)?.status;
+    return (
+      <div className="space-y-5">
+        <PageHeader eyebrow="Run" title={status === 404 ? 'Run not found' : 'Could not load run'} description={status === 404 ? 'This run does not exist or belongs to a different session.' : undefined} />
+        {status !== 404 && <ErrorNotice error={live.loadError} title="Could not load run snapshot" onRetry={live.retryLoad} />}
+        <div className="flex gap-4 text-sm">
+          <Link to="/history" className="font-medium text-primary hover:underline" data-testid="link-history">Browse history</Link>
+          <Link to="/new-analysis" className="font-medium text-primary hover:underline" data-testid="link-back-new">Start a new analysis</Link>
+        </div>
+      </div>
+    );
   }
 
+  if (!snap || session.isLoading) {
+    return (
+      <div className="space-y-4" aria-busy="true">
+        <div className="h-24 animate-pulse rounded-lg bg-muted" />
+        <div className="h-16 animate-pulse rounded-lg bg-muted" />
+        <div className="grid gap-4 lg:grid-cols-[1fr_340px]"><div className="h-[440px] animate-pulse rounded-lg bg-muted" /><div className="h-[440px] animate-pulse rounded-lg bg-muted" /></div>
+      </div>
+    );
+  }
+
+  const r = snap.run;
+  const status = normStatus(r.status);
+  const synthetic = isSyntheticMode(snap.workflow_mode);
+  const needsJob = status === 'WAITING_FOR_INPUT' && r.error_code === 'JOB_INPUT_REQUIRED';
+  const jdText = jd.trim();
+  const jdValid = jdText.length >= MIN_TEXT && jdText.length <= 40000;
+  const controlsDisabled = replaying || !csrf || connection === 'offline';
+  const createdMs = Date.parse(r.created_at);
+  const serverMs = Date.parse(snap.server_time);
+  const wallEstimate = !terminal && live.snapshotReceivedAt != null && Number.isFinite(createdMs) && Number.isFinite(serverMs)
+    ? Math.max(0, serverMs - createdMs + (now - live.snapshotReceivedAt)) : null;
+  const def = snap.definition.find((d) => d.step_key === activeKey);
+  const obsStep = snap.steps.find((s) => s.step_key === activeKey);
+  const shownStatus = replayActive ? (player.view.workflowStatus ?? 'QUEUED') : r.status;
+  const title = snap.job_title ?? (synthetic ? 'Synthetic development run' : 'Resume analysis run');
+
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-5">
+      <div aria-live="polite" className="sr-only" data-testid="text-announcement">{!replaying && state.announcement ? state.announcement.text : ''}</div>
+
       <PageHeader
-        eyebrow={`Run ${r.id.slice(0, 8)}`}
-        title="Analysis run"
-        description="Live snapshot polled from the server every second while the run is active."
+        eyebrow={`Run ${r.id.slice(0, 8)} · ${r.workflow_type} v${r.workflow_version}`}
+        title={title}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            {snap.company && <span data-testid="text-company">{snap.company}</span>}
+            <Tag tone={synthetic ? 'planned' : snap.workflow_mode === 'openai' ? 'primary' : 'neutral'}>{modeLabel(snap.workflow_mode)}</Tag>
+            <span className="font-mono text-[12px]">created {fmtTime(r.created_at, true)}</span>
+          </span>
+        }
         actions={
-          <>
-            {canCancel(r) && (
-              confirmCancel ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <button type="button" onClick={() => { cancel.mutate({ runId }); setConfirmCancel(false); }} disabled={cancel.isPending || !csrf} className="inline-flex h-8 items-center rounded-md bg-destructive px-3 text-xs font-medium text-destructive-foreground disabled:opacity-60" data-testid="button-confirm-cancel">Confirm cancel</button>
-                  <button type="button" onClick={() => setConfirmCancel(false)} className="inline-flex h-8 items-center rounded-md border bg-card px-3 text-xs" data-testid="button-keep-running">Keep running</button>
-                </span>
-              ) : (
-                <button type="button" onClick={() => setConfirmCancel(true)} disabled={cancel.isPending} className="inline-flex h-8 items-center gap-1.5 rounded-md border bg-card px-3 text-xs font-medium hover:bg-muted" data-testid="button-cancel-run"><Ban className="h-3.5 w-3.5" /> Cancel</button>
-              )
-            )}
-            {canRetry(r) && (
-              <button type="button" onClick={() => retry.mutate({ runId })} disabled={retry.isPending || !csrf} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-60" data-testid="button-retry-run">
-                <RotateCw className={cn('h-3.5 w-3.5', retry.isPending && 'animate-spin')} /> Retry failed step
-              </button>
-            )}
-            {status === 'COMPLETED' && (
-              <Link to={`/runs/${runId}/results`} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground" data-testid="link-results">
-                View results <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            )}
-          </>
+          <ConnectionBadge status={connection} lastSyncAt={live.lastSyncAt} onReconnect={live.reconnect} onPolling={live.forcePolling} disabled={replaying} />
         }
       />
 
-      {retry.isError && <ErrorNotice error={retry.error} title="Retry was rejected" />}
-      {cancel.isError && <ErrorNotice error={cancel.error} title="Cancel was rejected" />}
+      {connection === 'offline' && (
+        <div role="status" className="rounded-md border border-[hsl(var(--warn)/0.4)] bg-[hsl(var(--warn)/0.07)] px-3 py-2 text-sm" data-testid="status-stale">
+          Showing last-known state{live.lastSyncAt ? ` from ${new Date(live.lastSyncAt).toLocaleTimeString()}` : ''}. {connectionDetail('offline')}
+        </div>
+      )}
+      {connection === 'polling' && (
+        <p className="text-xs text-warn" data-testid="text-polling-note">{connectionDetail('polling')}</p>
+      )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-        <div className="space-y-5">
-          <div className="rise rounded-lg border bg-card p-4 shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <Tag tone={statusTone(r.status)}>{statusLabel(r.status)}</Tag>
-                <span className="text-sm" data-testid="text-step-progress">
-                  {steps.data ? <><span className="font-mono">{sum.completed}</span> of <span className="font-mono">{sum.total}</span> steps completed</> : 'Loading steps...'}
-                </span>
-              </div>
-              {sum.current && !terminal && <span className="text-xs text-muted-foreground" data-testid="text-current-step">Current: {humanizeKey(sum.current.step_key)}</span>}
+      {replaying && (
+        replayHistory.status === 'ready' ? (
+          <ReplayBar index={player.index} total={player.total} playing={player.playing} speed={player.speed} compressedGaps={player.compressedGaps} limited={player.view.limited}
+            onPlay={player.play} onPause={player.pause} onRestart={player.restart} onPrev={player.prev} onNext={player.next} onSeek={player.seek} onSpeed={player.setSpeed}
+            onExit={() => setParams({}, { replace: true })} />
+        ) : (
+          <div className="rounded-lg border-2 border-dashed border-[hsl(var(--planned)/0.5)] p-3 text-sm" data-testid="panel-replay">
+            <p className="font-semibold text-planned">Historical replay — not live execution</p>
+            <p className="mt-1 text-muted-foreground">
+              {replayHistory.status === 'loading' || replayHistory.status === 'idle' ? 'Loading stored events...' :
+                replayHistory.status === 'too_large' ? 'Replay is disabled: this run has more than 2,000 events, beyond the bounded replay limit.' :
+                replayHistory.status === 'incomplete' ? 'Replay is disabled: the stored history returned is not contiguous, so a faithful replay is not possible.' :
+                replayHistory.status === 'empty' ? 'This run has no stored events to replay yet.' : 'Could not load history for replay.'}
+            </p>
+            <div className="mt-2 flex gap-2">
+              {replayHistory.status === 'error' && <button type="button" onClick={replayHistory.reload} className="rounded-md border bg-card px-2.5 py-1 text-xs" data-testid="button-replay-reload">Try again</button>}
+              <button type="button" onClick={() => setParams({}, { replace: true })} className="rounded-md border bg-card px-2.5 py-1 text-xs" data-testid="button-exit-replay">Back to live view</button>
             </div>
-            {sum.total > 0 && (
-              <div className="mt-3 flex gap-1" aria-hidden>
-                {sum.sorted.map((s) => {
-                  const st = normStatus(s.status);
-                  return <span key={s.id} className={cn('h-1.5 flex-1 rounded-full', st === 'SUCCEEDED' ? 'bg-ok' : st === 'FAILED' ? 'bg-destructive' : st === 'RUNNING' || st === 'RETRYING' ? 'bg-primary animate-pulse' : 'bg-muted')} />;
-                })}
-              </div>
-            )}
-            {r.error_message && status !== 'WAITING_FOR_INPUT' && (
-              <p className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 p-2.5 text-xs text-destructive" data-testid="text-run-error">
-                {r.error_code && <span className="font-mono">{r.error_code}: </span>}{r.error_message}
-              </p>
-            )}
-            {r.next_attempt_at && status === 'RETRYING' && (
-              <p className="mt-2 text-xs text-muted-foreground">Next attempt scheduled {new Date(r.next_attempt_at).toLocaleTimeString()}.</p>
-            )}
           </div>
+        )
+      )}
 
-          {needsJobInput(r) && (
-            <Panel title="Job description needed" meta="manual fallback">
-              <p className="text-sm text-muted-foreground">The job page could not be read automatically. Paste the job description to continue. Your parsed resume is kept.</p>
-              <Textarea value={jd} onChange={(e) => setJd(e.target.value)} rows={8} className="mt-3" placeholder="Paste the full job description." data-testid="input-provide-description" />
-              <div className="mt-2 flex items-center justify-between gap-3">
-                <span className="font-mono text-[11px] text-muted-foreground">{jd.trim().length.toLocaleString()} chars{jd && !jdValid ? ` · min ${MIN_TEXT}` : ''}</span>
-                <button type="button" onClick={submitJd} disabled={!jdValid || provide.isPending || !csrf} className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-60" data-testid="button-provide-input">
-                  {provide.isPending ? 'Submitting...' : 'Continue analysis'}
-                </button>
-              </div>
-              {provide.isError && <div className="mt-3"><ErrorNotice error={provide.error} title="Input was rejected" /></div>}
-            </Panel>
-          )}
-          {status === 'WAITING_FOR_INPUT' && !needsJobInput(r) && (
-            <Panel title="Waiting for input"><p className="text-sm text-muted-foreground">{r.error_message ?? 'The run is paused awaiting input.'}</p></Panel>
-          )}
-
-          <Panel title="Steps" meta={steps.isFetching && !terminal ? 'polling' : terminal ? 'final' : undefined} bodyClassName="p-0">
-            {steps.isLoading ? (
-              <div className="space-y-2 p-4">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-10 animate-pulse rounded bg-muted" />)}</div>
-            ) : steps.isError ? (
-              <div className="p-4"><ErrorNotice error={steps.error} title="Could not load steps" onRetry={() => steps.refetch()} retrying={steps.isFetching} /></div>
-            ) : sum.total === 0 ? (
-              <p className="p-4 text-sm text-muted-foreground">No steps have been recorded yet.</p>
-            ) : (
-              <ol className="divide-y" data-testid="list-steps">
-                {sum.sorted.map((s, i) => <StepRow key={s.id} step={s} index={i} isCurrent={!terminal && sum.current?.id === s.id} />)}
-              </ol>
+      {/* Summary */}
+      <section className={cn('rise rounded-lg border bg-card p-4 shadow-xs', replayActive && 'opacity-90')} data-testid="panel-summary">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Tag tone={statusTone(shownStatus)}><StatusGlyph status={shownStatus} still className="h-3 w-3" />{statusLabel(shownStatus)}{replayActive ? ' (replay)' : ''}</Tag>
+            {!replayActive && (
+              <span className="text-sm" data-testid="text-step-progress">
+                <span className="font-mono">{snap.completed_steps}</span> of <span className="font-mono">{snap.total_steps}</span> steps completed
+                {snap.retry_count > 0 && <> · <span className="font-mono">{snap.retry_count}</span> {snap.retry_count === 1 ? 'retry' : 'retries'}</>}
+              </span>
             )}
+            {currentKey && !terminal && !replayActive && <span className="text-xs text-muted-foreground" data-testid="text-current-step">Current: {snap.definition.find((d) => d.step_key === currentKey)?.title ?? humanizeKey(currentKey)}</span>}
+          </div>
+          <span className="font-mono text-[11px] text-muted-foreground">event #{replayActive ? player.view.current?.sequence_number ?? 0 : state.appliedSeq}</span>
+        </div>
+        {steps.length > 0 && (
+          <div className="mt-3 flex gap-1" aria-hidden>
+            {steps.map((s) => {
+              const st = normStatus(s.status);
+              return <span key={s.key} className={cn('h-1.5 flex-1 rounded-full', st === 'SUCCEEDED' ? 'bg-ok' : st === 'FAILED' ? 'bg-destructive' : st === 'RUNNING' ? 'bg-primary' : st === 'RETRYING' || st === 'WAITING_FOR_INPUT' ? 'bg-warn' : 'bg-muted')} />;
+            })}
+          </div>
+        )}
+        {!replayActive && snap.waiting_reason && <p className="mt-3 text-sm text-warn" data-testid="text-waiting-reason">{snap.waiting_reason}</p>}
+        {!replayActive && r.error_message && status !== 'WAITING_FOR_INPUT' && (
+          <p className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 p-2.5 text-xs text-destructive" data-testid="text-run-error">
+            {r.error_code && <span className="font-mono">{r.error_code}: </span>}{r.error_message}
+          </p>
+        )}
+        {!replayActive && r.next_attempt_at && status === 'RETRYING' && <p className="mt-2 text-xs text-muted-foreground">Next attempt scheduled by the server for {fmtTime(r.next_attempt_at)}.</p>}
+        {!snap.definition_supported && <p className="mt-2 text-xs text-muted-foreground">This workflow version has no published definition; steps are shown in recorded order.</p>}
+
+        {/* Recovery controls */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3" data-testid="panel-controls">
+          {snap.can_cancel && (confirmCancel ? (
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-muted-foreground">Cancel this run? Completed checkpoints are kept.</span>
+              <button type="button" onClick={() => { cancel.mutate({ runId }); setConfirmCancel(false); }} disabled={controlsDisabled || cancel.isPending} className={cn(btnBase, 'bg-destructive text-destructive-foreground')} data-testid="button-confirm-cancel">Confirm cancel</button>
+              <button type="button" onClick={() => setConfirmCancel(false)} className={cn(btnBase, 'border bg-card')} data-testid="button-keep-running">Keep running</button>
+            </span>
+          ) : (
+            <button type="button" onClick={() => setConfirmCancel(true)} disabled={controlsDisabled || cancel.isPending || r.cancellation_requested} className={cn(btnBase, 'border bg-card hover:bg-muted')} data-testid="button-cancel-run">
+              <Ban className="h-3.5 w-3.5" /> {r.cancellation_requested ? 'Cancellation requested' : 'Cancel run'}
+            </button>
+          ))}
+          {r.cancellation_requested && !snap.can_cancel && !terminal && <Tag tone="planned">cancellation requested</Tag>}
+          {snap.can_retry && (
+            <button type="button" onClick={() => retry.mutate({ runId })} disabled={controlsDisabled || retry.isPending} className={cn(btnBase, 'bg-primary text-primary-foreground')} data-testid="button-retry-run">
+              <RotateCw className={cn('h-3.5 w-3.5', retry.isPending && 'animate-spin')} /> {retry.isPending ? 'Requesting retry...' : 'Retry from failed step'}
+            </button>
+          )}
+          {snap.can_resume && (
+            <button type="button" onClick={() => resume.mutate({ runId })} disabled={controlsDisabled || resume.isPending} className={cn(btnBase, 'bg-primary text-primary-foreground')} data-testid="button-resume-run">
+              <Play className="h-3.5 w-3.5" /> {resume.isPending ? 'Requesting resume...' : 'Resume run'}
+            </button>
+          )}
+          {snap.results_available && (
+            <Link to={`/runs/${runId}/results`} className={cn(btnBase, 'bg-primary text-primary-foreground')} data-testid="link-results">View results <ArrowRight className="h-3.5 w-3.5" /></Link>
+          )}
+          {!replaying ? (
+            <button type="button" onClick={() => setParams({ view: 'replay' }, { replace: true })} className={cn(btnBase, 'ml-auto border bg-card hover:bg-muted')} data-testid="button-open-replay">
+              <History className="h-3.5 w-3.5" /> Historical replay
+            </button>
+          ) : null}
+          {!snap.can_cancel && !snap.can_retry && !snap.can_resume && !snap.results_available && (
+            <span className="text-xs text-muted-foreground">No recovery action is available in this state.</span>
+          )}
+        </div>
+        {retry.isError && <div className="mt-3"><ErrorNotice error={retry.error} title="Retry was rejected" /></div>}
+        {resume.isError && <div className="mt-3"><ErrorNotice error={resume.error} title="Resume was rejected" /></div>}
+        {cancel.isError && <div className="mt-3"><ErrorNotice error={cancel.error} title="Cancel was rejected" /></div>}
+      </section>
+
+      {needsJob && !replaying && (
+        <Panel title="Job description needed" meta="manual fallback">
+          <p className="text-sm text-muted-foreground">The job page could not be read automatically. Paste the job description to continue. Completed steps and their checkpoints are preserved; only remaining steps run.</p>
+          <Textarea value={jd} onChange={(e) => setJd(e.target.value)} rows={7} className="mt-3" placeholder="Paste the full job description." data-testid="input-provide-description" />
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <span className="font-mono text-[11px] text-muted-foreground">{jdText.length.toLocaleString()} chars{jd && !jdValid ? ` · min ${MIN_TEXT}` : ''}</span>
+            <button type="button" onClick={() => { if (jdValid) provide.mutate({ runId, data: { description: jdText, idempotency_key: continuationKey(runId, jdText) } }); }} disabled={!jdValid || provide.isPending || controlsDisabled} className={cn(btnBase, 'bg-primary text-primary-foreground')} data-testid="button-provide-input">
+              {provide.isPending ? 'Submitting...' : 'Continue analysis'}
+            </button>
+          </div>
+          {provide.isError && <div className="mt-3"><ErrorNotice error={provide.error} title="Input was rejected" /></div>}
+        </Panel>
+      )}
+
+      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-5">
+          <Panel
+            title={replayActive ? 'Execution graph (replay)' : 'Execution graph'}
+            meta={
+              <div className="flex rounded-md border bg-background p-0.5" role="radiogroup" aria-label="Step view">
+                {(['graph', 'list'] as const).map((v) => (
+                  <button key={v} type="button" role="radio" aria-checked={effectiveView === v} onClick={() => setView(v)} data-testid={`button-view-${v}`}
+                    className={cn('inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px]', effectiveView === v ? 'bg-accent text-accent-foreground' : 'text-muted-foreground')}>
+                    {v === 'graph' ? <Network className="h-3 w-3" /> : <LayoutList className="h-3 w-3" />}{v === 'graph' ? 'Graph' : 'List'}
+                  </button>
+                ))}
+              </div>
+            }
+            bodyClassName="p-0"
+          >
+            {steps.length === 0 ? (
+              <p className="p-6 text-sm text-muted-foreground">No steps are defined for this run.</p>
+            ) : effectiveView === 'graph' ? (
+              <WorkflowGraph steps={steps} selectedKey={activeKey} currentKey={terminal && !replayActive ? null : currentKey} onSelect={setSelectedKey} label={`Workflow graph with ${steps.length} steps. Use the list view for a linear reading order.`} />
+            ) : (
+              <StepList steps={steps} selectedKey={activeKey} currentKey={terminal && !replayActive ? null : currentKey} onSelect={setSelectedKey} />
+            )}
+          </Panel>
+
+          <Panel
+            title={replayActive ? 'Replay timeline' : 'Event timeline'}
+            meta={
+              <span className="font-mono text-[11px]" data-testid="text-event-count">
+                {replayActive ? `${player.index}/${player.total}` : `${state.events.length} events`}
+                {!replayActive && live.history.loading ? ' · loading history' : ''}
+                {!replayActive && !live.history.loading && !live.history.complete && state.events.length > 0 ? ' · partial history' : ''}
+                {!replayActive && state.droppedEvents > 0 ? ` · ${state.droppedEvents} oldest trimmed` : ''}
+              </span>
+            }
+            bodyClassName="p-0"
+          >
+            {!replayActive && live.history.error ? <div className="p-3"><ErrorNotice error={live.history.error} title="Could not load earlier events" onRetry={live.reconnect} /></div> : null}
+            <EventTimeline
+              events={replayActive ? replayEvents : state.events}
+              cursorSeq={replayActive ? (player.view.current?.sequence_number ?? 0) : null}
+              selectedSeq={selectedSeq}
+              onSelectEvent={selectEvent}
+              emptyText={live.history.loading ? 'Loading recorded events...' : 'No events have been recorded for this run yet.'}
+            />
           </Panel>
         </div>
 
-        <aside className="space-y-5">
+        <aside className="min-w-0 space-y-5">
+          <Panel title="Step inspector" meta={replayActive ? 'replay' : 'live snapshot'}>
+            <StepInspector runId={runId} def={def} step={obsStep} policy={snap.policy} replaying={replayActive} replayStep={activeKey ? player.view.steps[activeKey] : undefined} />
+          </Panel>
+          <Panel title="Performance" meta="backend-measured">
+            <PerformancePanel timing={snap.timing} steps={snap.steps} definition={snap.definition} wallEstimateMs={wallEstimate} terminal={terminal} />
+            {replayActive && <p className="mt-3 text-[11px] text-muted-foreground">Timing reflects the current snapshot, not the replay position.</p>}
+          </Panel>
           <Panel title="Run">
             <dl>
               <Kv k="Run ID" v={<span title={r.id}>{r.id.slice(0, 13)}</span>} />
-              <Kv k="Workflow" v={r.workflow_type} />
-              <Kv k="Created" v={new Date(r.created_at).toLocaleTimeString()} />
-              <Kv k="Completed" v={r.completed_at ? new Date(r.completed_at).toLocaleTimeString() : '-'} />
+              <Kv k="Workflow" v={`${r.workflow_type} v${r.workflow_version}`} />
+              <Kv k="Mode" v={modeLabel(snap.workflow_mode)} mono={false} />
+              <Kv k="Created" v={fmtTime(r.created_at)} />
+              <Kv k="Started" v={fmtTime(r.started_at)} />
+              <Kv k="Completed" v={fmtTime(r.completed_at)} />
+              <Kv k="Max attempts" v={snap.policy.max_attempts ?? '-'} />
+              <Kv k="Step timeout" v={snap.policy.step_timeout_seconds != null ? fmtMs(snap.policy.step_timeout_seconds * 1000) : '-'} />
               <Kv k="Cancellation" v={r.cancellation_requested ? 'requested' : 'no'} />
             </dl>
           </Panel>
-          <Link to="/new-analysis" className="block text-sm font-medium text-primary hover:underline" data-testid="link-new-analysis">Start another analysis</Link>
+          <div className="flex flex-col gap-1.5 text-sm">
+            <Link to="/history" className="font-medium text-primary hover:underline" data-testid="link-history">All runs in history</Link>
+            <Link to="/new-analysis" className="font-medium text-primary hover:underline" data-testid="link-new-analysis">Start another analysis</Link>
+          </div>
         </aside>
       </div>
     </div>

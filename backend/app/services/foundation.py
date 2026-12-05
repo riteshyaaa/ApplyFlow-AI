@@ -5,8 +5,8 @@ def get_foundation() -> Foundation:
     return Foundation(
         product="ApplyFlow AI",
         tagline="Smarter applications. Transparent automation.",
-        phase=3,
-        phase_name="Evidence-based analysis",
+        phase=4,
+        phase_name="Live execution and observability",
         workflow_enabled=True,
         provider_status="OpenAI is configurable through Replit AI Integrations. Check capabilities for current availability; live requests require consent.",
         services=[
@@ -14,7 +14,8 @@ def get_foundation() -> Foundation:
             {"name": "Application API", "technology": "Python · FastAPI · Pydantic", "description": "Validated endpoints, request IDs, safe errors and owner authorization."},
             {"name": "Persistence", "technology": "PostgreSQL · SQLAlchemy · Alembic", "description": "Durable anonymous sessions and preferences with explicit development migrations."},
             {"name": "Session security", "technology": "Opaque cookies · CSRF protection", "description": "Random per-browser ownership, hashed tokens at rest and secure cookies."},
-            {"name": "Durable development worker", "technology": "PostgreSQL queue · leases · fencing", "description": "Eight synthetic steps, durable checkpoints and ordered events. API-only; no AI, resume processing or streaming."},
+            {"name": "Durable worker", "technology": "PostgreSQL queue · leases · fencing", "description": "Versioned real-analysis or explicitly synthetic execution, durable checkpoints, bounded retries and interruption recovery."},
+            {"name": "Live observability", "technology": "Consistent snapshots · SSE · React Flow", "description": "Owner-authorized event delivery, real step states, attempt inspection, history and client-only historical replay."},
             {"name": "Resume analysis", "technology": "PDF/TXT · evidence · deterministic scoring", "description": "Owned durable inputs, real text extraction, evidence-backed results and explicit live AI or local test processing."},
         ],
         milestones=[
@@ -22,7 +23,7 @@ def get_foundation() -> Foundation:
             {"phase": 1, "title": "Foundation", "status": "available", "description": "Real frontend, API, PostgreSQL connectivity and isolated browser sessions."},
             {"phase": 2, "title": "Durable workflow engine", "status": "available", "description": "Deterministic development API with worker leases, checkpoints, retries, cancellation and crash recovery."},
             {"phase": 3, "title": "Resume & job analysis", "status": "available", "description": "PDF/TXT/pasted resume, evidence-backed scoring, explicit provider mode, polling status and basic results."},
-            {"phase": 4, "title": "Live execution experience", "status": "planned", "description": "Interactive React Flow diagram, SSE events, replay and step inspector."},
+            {"phase": 4, "title": "Live execution experience", "status": "available", "description": "Read-only React Flow graph, consistent snapshots, bounded SSE, timeline, inspector, execution history and historical replay."},
             {"phase": 5, "title": "Productivity tools", "status": "planned", "description": "Results, application tracker, actual dashboard analytics and exports."},
             {"phase": 6, "title": "Reliability lab", "status": "planned", "description": "Isolated sample runs with deterministic failure and recovery scenarios."},
             {"phase": 7, "title": "Security & quality", "status": "planned", "description": "Comprehensive authorization, accessibility, privacy and reliability verification."},
@@ -39,7 +40,7 @@ def get_foundation() -> Foundation:
             {"key": "persist-results", "title": "Persist results", "description": "Commit the final result and completion event transactionally.", "phase": 2},
         ],
         limitations=[
-            "Phase 3 analysis is available. Live graphs, SSE, tracking and the public reliability lab are not enabled.",
+            "Phase 4 adds private live execution and historical replay. Application tracking, public reliability lab and public publishing remain unavailable.",
             "Anonymous sessions are browser-specific, expire, and cannot be recovered after their cookie is lost.",
             "Original uploads are not retained; extracted text and results are stored. Explicit live AI consent sends necessary evidence to the configured provider.",
             "Architecture diagrams describe the planned system; they are not live execution or historical runs.",

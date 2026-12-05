@@ -23,7 +23,7 @@ function Conn({ label, value, health, loading }: { label: string; value?: string
 }
 
 export default function Overview() {
-  usePageMeta('Overview', 'ApplyFlow AI Phase 3: evidence-backed resume analysis against a job description, with durable runs and generated application materials.');
+  usePageMeta('Overview', 'ApplyFlow AI Phase 4: evidence-backed resume analysis with durable runs, live execution visibility and inspectable history.');
   const foundation = useGetFoundation({ query: { queryKey: getGetFoundationQueryKey(), staleTime: 10 * 60_000 } });
   const health = useGetHealth({ query: { queryKey: getGetHealthQueryKey(), retry: 1 } });
   const ready = useGetReadiness({ query: { queryKey: getGetReadinessQueryKey(), staleTime: 30_000, retry: 1 } });
@@ -42,7 +42,7 @@ export default function Overview() {
             {f?.tagline ?? 'Smarter applications. Transparent automation.'}
           </h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
-            ApplyFlow AI is being built to help tailor job applications and show how its backend works. This release adds resume analysis: submit a resume and a job, follow the run step by step, and review every match alongside the exact resume quote that supports it. Live visualization and full history arrive in Phase 4.
+            ApplyFlow AI is being built to help tailor job applications and show how its backend works. This release adds resume analysis: submit a resume and a job, follow the run step by step, and review every match alongside the exact resume quote that supports it. Every run can now be followed live, step by step, and inspected or replayed later from History.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Link to="/new-analysis" data-testid="link-new-analysis" className="group inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
@@ -100,11 +100,11 @@ export default function Overview() {
       </section>
 
       <div className="rise grid gap-5 lg:grid-cols-[1fr_1.2fr]" style={{ animationDelay: '140ms' }}>
-        <Panel title="Your analyses" meta="Phase 3">
+        <Panel title="Your analyses" meta="Phase 4">
           <div className="flex flex-col items-start py-4" data-testid="empty-analyses">
             <div className="flex h-10 w-10 items-center justify-center rounded-md border bg-muted/60"><FileSearch className="h-4 w-4 text-muted-foreground" /></div>
             <p className="mt-3 text-sm font-medium">Start an evidence-backed analysis.</p>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">Your recent analyses are listed on the New Analysis page. The full history interface arrives in Phase 4.</p>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">Your recent analyses are listed on the New Analysis page. Every run, with its steps, retries and events, is listed in History.</p>
             <Link to="/new-analysis" data-testid="link-empty-new-analysis" className="mt-4 text-sm font-medium text-primary hover:underline">Open New Analysis</Link>
           </div>
         </Panel>

@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     workflow_test_controls: bool = False
     workflow_run_limit: int = Field(default=100, ge=1, le=1000)
     workflow_creation_per_minute: int = Field(default=20, ge=1, le=100)
+    sse_poll_seconds: float = Field(default=1, ge=0.02, le=10)
+    sse_heartbeat_seconds: float = Field(default=10, ge=0.05, le=30)
+    sse_batch_size: int = Field(default=100, ge=1, le=200)
+    sse_session_limit: int = Field(default=3, ge=1, le=5)
+    sse_global_limit: int = Field(default=20, ge=1, le=100)
+    sse_max_age_seconds: float = Field(default=300, ge=0.1, le=900)
     max_upload_bytes: int = Field(default=5 * 1024 * 1024, ge=1024, le=5 * 1024 * 1024)
     max_resume_pages: int = Field(default=30, ge=1, le=60)
     max_resume_characters: int = Field(default=50000, ge=100, le=50000)

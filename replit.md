@@ -4,7 +4,7 @@ An observable, fault-tolerant job application assistant for the Replit Internshi
 
 ## Current scope and user instructions
 
-- **Phase 3 is authorized by the supplied real-processing brief. Preserve the durable engine and historical synthetic runs. Stop after Phase 3 verification/reporting; do not start Phase 4 or publish.**
+- **Phase 4 is authorized by the supplied live-execution brief. Preserve Phases 1–3. Stop after Phase 4 verification/reporting; do not start Phase 5 or publish.**
 - Read `PLAN.md` for phase gates and `PROGRESS.md` for actual verification results.
 - Preserve the preferred React/TypeScript/Vite + Python/FastAPI/Pydantic + SQLAlchemy 2/Alembic + PostgreSQL stack.
 - Never substitute decorative fake execution, dashboard metrics or simulated production AI for working backend behavior.
@@ -49,4 +49,4 @@ Use managed artifact workflows for the actual servers. Do not create duplicate w
 
 ## Limits
 
-Phase 3 adds real PDF/TXT/pasted resume extraction, persisted evidence-backed analysis, deterministic compatibility scoring, selected draft materials, explicit live OpenAI/test modes and polling/results pages. See `docs/processing.md` for limits and trust boundaries. Phase 2 synthetic runs remain separately labeled. No SSE, tracker or public reliability lab. Deletion cascades private results/history and fences active workers. Anonymous sessions remain unrecoverable after cookie loss. Creation quotas are persistent per-owner; the session-creation guard is single-process. Production publishing and public-URL verification remain deferred.
+Phase 3 real processing and results remain intact. Phase 4 adds run-locked consistent snapshots, bounded session-authorized SSE, a read-only React Flow graph/list, safe step inspection, execution history and client-only historical replay. See `docs/observability.md` for protocol and limits and `docs/processing.md` for processing trust boundaries. Phase 2 synthetic runs remain separately labeled. No application tracker or public reliability lab. Deletion cascades private results/history and fences active workers. Anonymous sessions remain unrecoverable after cookie loss. Creation quotas are persistent per-owner; session-creation and stream-cap guards are per-process. Production publishing and public-URL verification remain deferred.

@@ -11,7 +11,7 @@ export interface NavItem {
   availableInPhase: number;
 }
 
-export const CURRENT_PHASE = 3;
+export const CURRENT_PHASE = 4;
 
 export const NAV_ITEMS: NavItem[] = [
   { key: 'overview', path: '/', label: 'Overview', group: 'workspace', availableInPhase: 1 },
@@ -54,7 +54,7 @@ export const AVAILABILITY_COPY: Partial<Record<NavKey, AvailabilityCopy>> = {
     title: 'Applications',
     summary: 'A tracker for every role you apply to, linked to the analysis that shaped each application.',
     whatWillExist: ['Application records with status changes', 'Links back to the analysis run that produced them', 'Notes and follow-up dates'],
-    whyNotYet: 'Application storage depends on real resume/job analysis. Phase 3 provides analyses but no application records yet.',
+    whyNotYet: 'Application storage depends on real resume/job analysis. Phase 4 provides analyses, live execution and run history but no application records yet.',
   },
   history: {
     title: 'History',

@@ -5,6 +5,8 @@ from pydantic import ValidationError
 from backend.app.api.routes import router
 from backend.app.api.workflow_routes import router as workflow_router
 from backend.app.api.processing_routes import router as processing_router
+from backend.app.api.observation_routes import router as observation_router
+from backend.app.observability.streaming import StreamLimits
 from backend.app.core.config import get_settings
 from backend.app.core.errors import register_error_handlers
 from backend.app.core.middleware import RequestSafetyMiddleware, configure_logging
@@ -20,17 +22,19 @@ def create_app() -> FastAPI:
     configure_logging()
     app = FastAPI(
         title="ApplyFlow AI",
-        version="0.3.0",
-        description="Phase 3 evidence-based resume/job analysis with explicit live AI or deterministic test mode. Historical synthetic workflows remain available. No SSE, tracker or public reliability lab.",
+        version="0.4.0",
+        description="Phase 4 evidence-based processing with consistent private execution snapshots, bounded SSE, versioned steps, attempts and historical event projections. No application tracker or public reliability lab.",
         docs_url="/api/docs",
         redoc_url="/api/redoc",
         openapi_url="/api/openapi.json",
         debug=False,
     )
     app.state.session_limiter = SessionCreationLimiter()
+    app.state.stream_limits = StreamLimits()
     app.add_middleware(RequestSafetyMiddleware, max_bytes=settings.max_request_bytes)
     register_error_handlers(app)
     app.include_router(router)
+    app.include_router(observation_router)
     app.include_router(workflow_router)
     app.include_router(processing_router)
 

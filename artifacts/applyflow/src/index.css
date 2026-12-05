@@ -372,3 +372,15 @@
     inset: -1px;
   }
 }
+
+/* React Flow, aligned with the design tokens (light + dark) */
+.af-flow .react-flow { --xy-background-color: transparent; background: transparent; }
+.af-flow .react-flow__background { color: hsl(var(--foreground) / 0.12); }
+.af-flow .react-flow__background circle, .af-flow .react-flow__background path { fill: hsl(var(--foreground) / 0.12); }
+.af-flow .react-flow__edge-path { stroke: hsl(var(--muted-foreground) / 0.55); stroke-width: 1.5; }
+.af-flow .react-flow__arrowhead polyline { stroke: hsl(var(--muted-foreground) / 0.55); fill: hsl(var(--muted-foreground) / 0.55); }
+.af-flow .react-flow__node { cursor: default; }
+.af-flow .react-flow__controls { box-shadow: var(--shadow-sm); border-radius: 6px; overflow: hidden; border: 1px solid hsl(var(--border)); }
+.af-flow .react-flow__controls-button { background: hsl(var(--card)); color: hsl(var(--foreground)); border-bottom: 1px solid hsl(var(--border)); fill: currentColor; }
+.af-flow .react-flow__controls-button:hover { background: hsl(var(--muted)); }
+.af-flow .react-flow__controls-button svg { fill: currentColor; }

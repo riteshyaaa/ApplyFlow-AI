@@ -82,7 +82,7 @@ function SidebarBody({ collapsed, onNavigate, onToggle }: { collapsed: boolean; 
         {!collapsed && (
           <div className="min-w-0 leading-tight">
             <p className="text-[14px] font-semibold tracking-tight">ApplyFlow AI</p>
-            <p className="truncate font-mono text-[10px] text-muted-foreground">Phase 3 · Resume analysis</p>
+            <p className="truncate font-mono text-[10px] text-muted-foreground">Phase 4 · Live execution</p>
           </div>
         )}
       </div>

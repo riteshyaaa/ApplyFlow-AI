@@ -1,11 +1,19 @@
 openapi: 3.1.0
 info:
   title: Api
-  version: 0.3.0
-  description: ApplyFlow AI evidence-based resume analysis, explicit AI mode and durable workflows. No SSE, tracker or public lab.
+  version: 0.4.0
+  description: ApplyFlow AI real processing with private consistent snapshots, durable observations, execution history and read-only live visualization. SSE uses native EventSource. No tracker or public lab.
 servers:
   - url: /api
 paths:
+  /v1/runs/summaries:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1summaries"
+  /v1/runs/{run_id}/snapshot:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1snapshot"
+  /v1/runs/{run_id}/observations:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1observations"
+  /v1/runs/{run_id}/attempts:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1attempts"
   /v1/capabilities:
     $ref: "./workflows.generated.json#/paths/~1api~1v1~1capabilities"
   /v1/resumes:

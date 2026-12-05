@@ -4,7 +4,7 @@
 
 Build an observable, fault-tolerant job application assistant for the Replit Internship Challenge, “Build an App that Shows Its Work.”
 
-**The subsequent Phase 3 brief authorizes real processing and minimal frontend integration. This delivery stops after Phase 3 for review.** Phases 1–2 are retained. SSE/React Flow, tracker, public reliability lab and publishing remain unauthorized. Never present planned behavior as working behavior.
+**The supplied Phase 4 brief authorizes live execution and observability over the existing engine. This delivery stops after Phase 4 for review.** Preserve Phases 1–3. Application tracker, public reliability lab, Phase 5 implementation and publishing remain unauthorized. Never present planned behavior as working behavior.
 
 ## Phase 0 — design before application code
 

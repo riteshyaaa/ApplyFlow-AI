@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { getGetFoundationQueryKey, useGetFoundation } from '@workspace/api-client-react';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { ErrorNotice, Kv, PageHeader, Panel, Tag } from '@/components/af/primitives';
@@ -12,7 +12,7 @@ const TRADEOFFS = [
 ];
 
 export default function HowItWorks() {
-  usePageMeta('How it works', 'The planned ApplyFlow AI workflow architecture: each processing step, the services behind it, and the tradeoffs behind transparent automation.');
+  usePageMeta('How it works', 'The ApplyFlow AI workflow architecture: each processing step, the services behind it, and how per-run execution is observed.');
   const foundation = useGetFoundation({ query: { queryKey: getGetFoundationQueryKey(), staleTime: 10 * 60_000 } });
   const [params, setParams] = useSearchParams();
   const steps = foundation.data?.workflow_steps ?? [];
@@ -25,9 +25,25 @@ export default function HowItWorks() {
       <PageHeader
         eyebrow="Architecture"
         title="How ApplyFlow AI is built to work"
-        description="Select a definition to read its metadata. This diagram is not live execution. Phase 3 runs real resume and job analysis; follow an actual run from New Analysis."
+        description="This page is the static system architecture: step definitions and services declared by the backend. It never shows a particular run. Per-run execution (live status, attempts, retries, events and measured timing) is on each run page, reachable from History."
       />
       {foundation.isError && <ErrorNotice error={foundation.error} title="Could not load architecture" onRetry={() => foundation.refetch()} retrying={foundation.isFetching} />}
+
+      <section className="rise grid gap-px overflow-hidden rounded-lg border bg-border md:grid-cols-2" data-testid="panel-scope" style={{ animationDelay: '30ms' }}>
+        <div className="bg-card p-4">
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">On this page</p>
+          <h2 className="mt-1 text-sm font-semibold">Static system architecture</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Step definitions, services and limitations as declared by the backend. Nothing here changes while a run executes, and no status shown here belongs to a run.</p>
+        </div>
+        <div className="bg-card p-4">
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-primary">On each run page</p>
+          <h2 className="mt-1 text-sm font-semibold">Per-run execution</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Persisted events streamed from PostgreSQL over SSE after a consistent snapshot, with polling fallback, attempt history, measured durations, retry and recovery controls, and read-only historical replay.
+          </p>
+          <Link to="/history" className="mt-2 inline-block text-sm font-medium text-primary hover:underline" data-testid="link-history">Open execution history</Link>
+        </div>
+      </section>
 
       <div className="rise grid gap-5 lg:grid-cols-[280px_1fr]" style={{ animationDelay: '60ms' }}>
         <div className="rounded-lg border bg-card p-1.5" role="listbox" aria-label="Workflow steps" data-testid="list-steps">

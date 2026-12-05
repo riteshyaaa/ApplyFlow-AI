@@ -20,6 +20,12 @@ logger = logging.getLogger("applyflow")
 async def run_worker(queue=None, *, once=False):
     configure_logging()
     store = WorkflowStore(queue_name=queue)
+    # Cold SDK imports are synchronous. Load supported adapters before claiming
+    # any lease so startup cannot block its first heartbeat and consume an attempt.
+    from backend.app.workflows.adapter_registry import adapter_for
+    from backend.app.workflows.definitions import ANALYSIS_WORKFLOW, DEVELOPMENT_WORKFLOW
+    for definition in (DEVELOPMENT_WORKFLOW, ANALYSIS_WORKFLOW):
+        adapter_for(definition.workflow_type, store)
     engine = WorkflowEngine(store)
     worker_id = f"worker-{uuid.uuid4()}"
     shutdown = asyncio.Event()
