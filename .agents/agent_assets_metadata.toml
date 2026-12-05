@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "MdGmDK6qA1sEsNxiKKFUD"
+uri = "file://generated-artifacts/phase4-openai-live-graph.png"
+type = "image"
+title = "ApplyFlow AI live execution graph"
+description = "Signed-in desktop capture of the approved synthetic-fixture OpenAI run, showing persisted events arriving while the workflow is running."
+logical_id = "42745d6e-d577-44a6-bfc5-643a364a25a6"
+content_hash = "sha256:5ab4a3a721ef43b9454e19dc7b72e96556316ef507c0fa7d84f48d6c857f4c38"
+size = 140170
+mtime_ms = 1796448752531
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:dc9349e5-d69a-4c0e-88a0-aef84c21bf8b/42745d6e-d577-44a6-bfc5-643a364a25a6/66ffec35-ee7f-4811-925e-6520f6d5670b"
+storage_version_token = "1796449350753216"
+content_type = "image/png"

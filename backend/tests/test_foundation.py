@@ -212,7 +212,7 @@ def test_openapi_documents_foundation_endpoints(client):
     paths = response.json()["paths"]
     assert "/api/v1/session" in paths
     assert "/api/v1/runs" in paths
-    assert "/api/v1/runs/{run_id}/events" not in paths  # SSE remains out of scope.
+    assert "/api/v1/runs/{run_id}/events" in paths
     assert client.get("/api/docs").status_code == 200
 
 

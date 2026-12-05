@@ -70,8 +70,8 @@ class ObservedStep(BaseModel):
 class ExecutionTiming(BaseModel):
     wall_clock_ms: int
     active_attempt_ms: int
-    interrupted_elapsed_ms: int = 0
-    unmeasured_attempt_count: int = 0
+    interrupted_elapsed_ms: int = Field(ge=0)
+    unmeasured_attempt_count: int = Field(ge=0)
     initial_queue_ms: int
     retry_wait_ms: int
     user_input_wait_ms: int

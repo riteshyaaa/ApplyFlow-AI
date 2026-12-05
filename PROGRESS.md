@@ -2,9 +2,9 @@
 
 ## Current scope
 
-**Phase 3 implemented and verified; stopped for review. Phases 1–2 remain operational.**
-Report date: 2026-12-04 (Asia/Kolkata).
-**The supplied Phase 3 brief authorized this delivery. Phase 4 has not started. Nothing was published or deployed publicly.**
+**Phase 4 implemented in the development workspace; final review report follows. Phases 1–3 remain operational.**
+Report date: 2026-12-05 (Asia/Kolkata).
+**The supplied Phase 4 brief authorized this delivery. Work stops at Phase 4. Phase 5 and public publishing/deployment were not started.**
 
 ## Phase 3 final report
 
@@ -622,4 +622,116 @@ After separate user review/approval:
    checkpoint compatibility, then stop for review again. Leave live SSE/React
    Flow and tracker to their separate approved phases.
 
-**No Phase 3 work has started.**
+**At the time of the Phase 3 authorization, no Phase 3 work had started.**
+
+---
+
+## Phase 4 final report — live execution and observability
+
+### 1. Scope and retained baseline
+
+The supplied Phase 4 brief authorized this work. The existing Python/FastAPI,
+PostgreSQL workflow engine, Phase 2 synthetic runs and Phase 3 real analysis
+remain in place. Starting check: 173 backend tests and 21 frontend tests passed.
+Final automated suite: **198 backend tests passed; 48 frontend tests passed**.
+No tracker, public reliability lab, Phase 5 feature, production migration or
+public publish was performed.
+
+### 2. Implementation decisions
+
+PostgreSQL's existing per-run ordered event log remains authoritative; no second
+event store, Redis, broker or schema migration was added. Every writer already
+locks the run row before mutations, so snapshots use that short row lock while
+reading related state and the watermark. SSE polls committed bounded pages in
+short transactions; heartbeats are comments only. The ADR comparing SSE and
+WebSockets, cursor semantics and operational limits is in
+[`docs/observability.md`](docs/observability.md).
+
+### 3. Twenty-area acceptance report
+
+| Area | Status | Evidence / limitation |
+| --- | --- | --- |
+| 1. Existing Phase 1–3 persistence and execution | PASS | Full backend suite includes prior foundation and analysis coverage. |
+| 2. Snapshot identity and mode | PASS | Owner-scoped snapshot returns version, mode, timestamps, job header and server time. |
+| 3. Snapshot consistency | PASS | Run-row lock serializes the complete snapshot/watermark; competing writer integration test passes. |
+| 4. Versioned definitions and historical fallback | PASS | Known versions use registered definitions; unsupported versions report unknown dependencies. |
+| 5. Step/attempt details | PASS | Bounded latest 50 in snapshot; separate authorized paginated attempt endpoint. |
+| 6. Safe output projection | PASS | Counts/scalars only; privacy-injection and malformed-metadata tests pass. |
+| 7. Durable event reuse/schema compatibility | PASS | Existing event rows reused; version 2 writes and version 1 projections. |
+| 8. SSE framing and delivery | PASS | Authenticated development-proxy request delivered 20 committed events and terminal close. |
+| 9. Cursor replay and commit race | PASS | Cursor validation, Last-Event-ID precedence, bounded replay and commit-during-replay test pass. |
+| 10. Heartbeat and disconnect behavior | PASS | Heartbeat integration test passes; disconnect does not cancel the worker or hold a DB connection. |
+| 11. Session privacy and stream cleanup | PASS | Foreign owner, deletion, expiry, per-session/global caps and cleanup tests pass. |
+| 12. Frontend event validation/reconciliation | PASS | Vitest covers duplicate/gap, invalid, stale run and snapshot ordering reducers. |
+| 13. Reconnect and polling fallback | PASS | Controlled backoff/fallback/recovery logic typechecks and reducer tests pass; browser session not exercised. |
+| 14. React Flow graph and accessible list | NOT VERIFIED | Live signed-in desktop graph was captured; the accessible list interaction was not browser-tested. |
+| 15. Inspector, attempts and related events | NOT VERIFIED | Implemented safe fields and actual paginated attempts; authenticated visual interaction not tested. |
+| 16. Timeline filters and bounded pagination | NOT VERIFIED | Bounded event memory/pages and load-more UI are implemented; browser interaction not tested. |
+| 17. Timing and replay distinction | NOT VERIFIED | Backend measures attempts/queue/retry/user wait and separates interruption wall time; visual labels not browser-tested. |
+| 18. Retry/resume/cancel/input controls | NOT VERIFIED | Existing CSRF endpoints and state gating are wired; signed-in action flows not browser-tested. |
+| 19. History and client-only replay | NOT VERIFIED | Owner history/replay code and replay reducer tests exist; authenticated end-to-end navigation was not run. |
+| 20. Responsive architecture, deployment and Phase 5 boundary | NOT VERIFIED | Static architecture desktop/mobile and signed-in live-run desktop screenshots captured. Mobile run graph and public deployment were not verified; Phase 5 remains proposal only. |
+
+### 4. Required scenarios A–K
+
+| Scenario | Status | Evidence |
+| --- | --- | --- |
+| A — successful worker run, real graph, timing, history and results | NOT VERIFIED | The live signed-in graph was captured and the worker completed; final timing, history and results were not verified together in the browser. |
+| B — controlled retry, actual attempts/deadline and preserved checkpoints | PASS | Actual CLI worker tests exercise transient timeout/rate-limit retry, retry deadline metadata, second attempt and preserved earlier checkpoints. |
+| C — refresh mid-run and resume from the same checkpoints | NOT VERIFIED | Snapshot consistency and reconnect replay are tested independently; a browser refresh through a running graph was not exercised. |
+| D — disconnect/reconnect without stopping work or duplicating events | PASS | Actual worker continues across client disconnect; reconnect resumes after cursor; reducer deduplicates repeats. |
+| E — permanent failure and manual recovery | PASS | Actual worker failure, preserved successful steps, skipped dependents and manual retry are covered. |
+| F — CLI process kill and replacement recovery visible in graph | NOT VERIFIED | Actual CLI SIGKILL, lease recovery, replacement and preserved checkpoints pass; graph presentation was not browser-tested. |
+| G — job retrieval wait and manual continuation | PASS | Actual worker reaches `WAITING_FOR_INPUT`, existing continuation operation retains earlier checkpoints and resumes. |
+| H — historical replay does not mutate execution | PASS | Replay is derived by a pure client reducer from GET-only stored events; bounded replay tests pass and no mutation/provider path is invoked. |
+| I — two-session privacy and active-session revocation | PASS | Existing two-session result privacy plus snapshot/attempt/stream ownership, session expiry/deletion and cleanup tests pass. |
+| J — desktop/mobile/themes/keyboard/recovery/no console errors | NOT VERIFIED | A signed-in desktop graph and static architecture views were captured; mobile run view, keyboard audit, dark-theme run and recovery journey remain unverified. |
+| K — configured OpenAI analysis reflected in the live graph | PASS | With the user's approval, one synthetic-fixture OpenAI analysis completed all three provider requests and the durable worker. The browser screenshot captured the actual `Live AI (OpenAI)` run graph receiving persisted events; the temporary session was deleted after completion. |
+
+Focused evidence is in `backend/tests/test_observation_{snapshots,streams,workers}.py`
+and `artifacts/applyflow/src/features/execution/execution.test.ts`. Whole-suite
+results are recorded above. The development preview check used a temporary
+synthetic session, then deleted it: same-origin SSE returned `200`, correct
+stream/cache/proxy headers, 20 events and terminal close in about 1.03 seconds.
+That short workflow did not need a heartbeat; a focused test covers heartbeat
+delivery. Replit's current public deployment documentation does not guarantee
+SSE buffering or connection duration, so this does **not** establish production
+compatibility.
+
+### 5. Screenshots and browser verification boundary
+
+- `generated-artifacts/phase4-overview.jpg` — responsive overview and current
+  phase labels.
+- `generated-artifacts/phase4-architecture.jpg` — static architecture versus
+  per-run execution, desktop.
+- `generated-artifacts/phase4-architecture-mobile.jpg` — mobile architecture
+  layout.
+- `generated-artifacts/phase4-openai-live-graph.png` — signed-in live graph from
+  the approved, synthetic-fixture OpenAI run.
+
+The anonymous, public architecture view was visually inspected at desktop and
+402-pixel mobile widths. A signed-in browser screenshot of one real OpenAI run
+was captured while it was live at
+`generated-artifacts/phase4-openai-live-graph.png`; the same synthetic run
+completed in the durable worker. The run session was then deleted. The
+end-of-run graph/history/results/replay browser journey, keyboard audit and
+dark-theme signed-in run view were not verified. The overview and architecture
+preview snapshots showed only Vite connection and React DevTools informational
+messages.
+
+### 6. Final commands
+
+- `python -m pytest backend/tests -q --tb=short` — **198 passed**.
+- `pnpm --filter @workspace/applyflow test` — **48 passed**.
+- `pnpm -w run typecheck` — passed.
+- `python -m scripts.export_workflow_contract && pnpm --filter @workspace/api-spec run codegen` — passed.
+- Vite production build — passed; upstream source-map/pure-annotation warnings remain.
+- Authenticated development-preview SSE compatibility smoke — passed as detailed above.
+- One approved synthetic OpenAI analysis — all three provider calls and the durable worker completed; its temporary session was deleted.
+
+### 7. Proposed-only Phase 5
+
+The next optional phase could add owner-scoped application records linked to
+completed analyses, explicit status/notes/follow-ups, persisted dashboard
+aggregates and safe exports. Do not implement until separately authorized. It
+must not submit applications or mark them Applied automatically.

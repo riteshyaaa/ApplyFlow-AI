@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getListRunAttemptsQueryKey, useListRunAttempts, type ObservedStep, type RetryPolicy, type StepDefinitionView } from '@workspace/api-client-react';
+import { getListRunAttemptsQueryKey, useListRunAttempts, type ObservedEvent, type ObservedStep, type RetryPolicy, type StepDefinitionView } from '@workspace/api-client-react';
 import { ErrorNotice, Kv, Tag } from '@/components/af/primitives';
 import { humanizeKey, statusLabel, statusTone } from '@/lib/analysis';
 import { fmtMs, fmtTime } from '../format';
@@ -67,9 +67,9 @@ function AttemptRows({ rows }: { rows: { attempt_number: number; status: string;
   );
 }
 
-export function StepInspector({ runId, def, step, policy, replayStep, replaying }: {
+export function StepInspector({ runId, def, step, policy, replayStep, replaying, relatedEvents = [], onSelectEvent }: {
   runId: string; def: StepDefinitionView | undefined; step: ObservedStep | undefined; policy: RetryPolicy | undefined;
-  replayStep?: ReplayStep; replaying: boolean;
+  replayStep?: ReplayStep; replaying: boolean; relatedEvents?: ObservedEvent[]; onSelectEvent?: (event: ObservedEvent) => void;
 }) {
   const [showAll, setShowAll] = useState(false);
   if (!def && !step) return <p className="text-sm text-muted-foreground">Select a step in the graph or list to inspect it.</p>;
@@ -148,6 +148,26 @@ export function StepInspector({ runId, def, step, policy, replayStep, replaying 
       ) : (
         <p className="text-xs text-muted-foreground">This step has not been created yet.</p>
       )}
+      <div>
+        <h4 className="mb-1 text-xs font-medium text-muted-foreground">Related persisted events</h4>
+        {relatedEvents.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No related events in the loaded timeline.</p>
+        ) : (
+          <ol className="divide-y rounded-md border bg-background" data-testid="list-related-events">
+            {relatedEvents.slice(-8).reverse().map((event) => (
+              <li key={event.sequence_number}>
+                <button type="button" onClick={() => onSelectEvent?.(event)} className="w-full px-3 py-2 text-left hover:bg-muted/50" data-testid={`button-related-event-${event.sequence_number}`}>
+                  <span className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-mono">{event.event_type}</span>
+                    <span className="font-mono text-muted-foreground">#{event.sequence_number}</span>
+                  </span>
+                  <span className="block text-xs text-muted-foreground">{event.description}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </div>
   );
 }

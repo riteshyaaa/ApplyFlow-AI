@@ -9,6 +9,10 @@
 export interface ExecutionTiming {
   wall_clock_ms: number;
   active_attempt_ms: number;
+  /** @minimum 0 */
+  interrupted_elapsed_ms: number;
+  /** @minimum 0 */
+  unmeasured_attempt_count: number;
   initial_queue_ms: number;
   retry_wait_ms: number;
   user_input_wait_ms: number;

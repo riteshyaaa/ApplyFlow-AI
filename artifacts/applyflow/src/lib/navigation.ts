@@ -58,9 +58,9 @@ export const AVAILABILITY_COPY: Partial<Record<NavKey, AvailabilityCopy>> = {
   },
   history: {
     title: 'History',
-    summary: 'A durable log of past workflow runs, including what each step received and returned.',
-    whatWillExist: ['Run-by-run audit trail', 'Per-step inputs, outputs and errors', 'Re-open a past run to see exactly what happened'],
-    whyNotYet: 'Development run history is persisted and available through the REST API. Phase 3 shows recent analyses on New Analysis; the full history interface arrives with the live execution experience in Phase 4.',
+    summary: 'Owner-scoped history of real and synthetic workflow runs with status, timing, attempts and stored events.',
+    whatWillExist: ['Run-by-run history with pagination and status filters', 'Safe per-step counts, attempts and errors', 'Inspect the stored execution or play a read-only historical replay'],
+    whyNotYet: 'History is available in Phase 4. It does not include application-tracker records.',
   },
   'reliability-lab': {
     title: 'Reliability Lab',

@@ -8,10 +8,11 @@ export function PerformancePanel({ timing, steps, definition, wallEstimateMs, te
   const max = Math.max(1, ...steps.map((s) => s.duration_ms ?? 0));
   const title = (k: string) => definition.find((d) => d.step_key === k)?.title ?? humanizeKey(k);
   const rows: [string, number | null, string][] = [
-    ['Active attempt time', timing.active_attempt_ms, 'Sum of measured attempt durations'],
+    ['Recorded attempt time', timing.active_attempt_ms, 'Sum of measured attempt durations excluding interrupted wall time'],
     ['Initial queue', timing.initial_queue_ms, 'Created until first pickup'],
     ['Retry wait', timing.retry_wait_ms, 'Scheduled backoff between attempts'],
     ['Waiting for your input', timing.user_input_wait_ms, 'Paused for manual job description'],
+    ['Interrupted elapsed time', timing.interrupted_elapsed_ms > 0 ? timing.interrupted_elapsed_ms : null, 'Wall time before worker recovery; may include downtime and is not active processing'],
   ];
   return (
     <div className="space-y-4" data-testid="panel-performance">
@@ -32,6 +33,11 @@ export function PerformancePanel({ timing, steps, definition, wallEstimateMs, te
           <dt className="text-muted-foreground">Slowest step</dt><dd className="truncate text-[13px]">{timing.slowest_step_key ? title(timing.slowest_step_key) : 'unavailable'}</dd>
         </div>
       </dl>
+      {timing.unmeasured_attempt_count > 0 && (
+        <p className="text-xs text-muted-foreground" data-testid="text-unmeasured-attempts">
+          {timing.unmeasured_attempt_count} attempt{timing.unmeasured_attempt_count === 1 ? '' : 's'} have no recorded duration yet.
+        </p>
+      )}
       {steps.length > 0 && (
         <div>
           <p className="mb-1.5 text-xs text-muted-foreground">Measured step durations</p>

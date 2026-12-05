@@ -22,9 +22,10 @@ interface Controls {
   forcePolling: () => void;
   resync: () => Promise<void>;
   reopen: () => void;
+  loadMore: () => Promise<void>;
 }
 
-export interface HistoryLoad { loading: boolean; complete: boolean; error: unknown }
+export interface HistoryLoad { loading: boolean; complete: boolean; error: unknown; nextCursor: number; watermark: number }
 
 /**
  * Typed live subscription: snapshot first, bounded pre-snapshot history through the watermark,
@@ -34,7 +35,9 @@ export function useRunObservability(runId: string, enabled: boolean) {
   const [state, dispatch] = useReducer(liveReducer, runId, initLiveState);
   const [connection, setConnection] = useState<ConnectionStatus>('connecting');
   const [loadError, setLoadError] = useState<unknown>(null);
-  const [history, setHistory] = useState<HistoryLoad>({ loading: false, complete: false, error: null });
+  const [history, setHistory] = useState<HistoryLoad>({ loading: false, complete: false, error: null, nextCursor: 0, watermark: 0 });
+  const historyRef = useRef(history);
+  historyRef.current = history;
   const [lastSyncAt, setLastSyncAt] = useState<number | null>(null);
   const [snapshotReceivedAt, setSnapshotReceivedAt] = useState<number | null>(null);
   const stateRef = useRef(state);
@@ -44,7 +47,7 @@ export function useRunObservability(runId: string, enabled: boolean) {
   useEffect(() => {
     if (!enabled || !runId) return;
     dispatch({ type: 'reset', runId });
-    setConnection('connecting'); setLoadError(null); setHistory({ loading: false, complete: false, error: null });
+    setConnection('connecting'); setLoadError(null); setHistory({ loading: false, complete: false, error: null, nextCursor: 0, watermark: 0 });
     setLastSyncAt(null); setSnapshotReceivedAt(null);
 
     let disposed = false;
@@ -55,6 +58,7 @@ export function useRunObservability(runId: string, enabled: boolean) {
     let mode: 'stream' | 'polling' | 'idle' = 'idle';
     let pollTimer = 0, restoreTimer = 0, refreshTimer = 0;
     let resyncing: Promise<void> | null = null;
+    let loadingOlder = false;
 
     const set = (s: ConnectionStatus) => { if (!disposed) setConnection(s); };
     const later = (fn: () => void, ms: number) => {
@@ -72,16 +76,18 @@ export function useRunObservability(runId: string, enabled: boolean) {
       return snap;
     }
 
-    async function fetchObservations(cursor: number, through: number | null, source: 'history' | 'poll'): Promise<boolean> {
+    async function fetchObservations(cursor: number, through: number | null, source: 'history' | 'poll') {
       let cur = cursor;
+      let watermark = through ?? 0;
       for (let i = 0; i < HISTORY_MAX_PAGES; i++) {
         const page = await getWorkflowObservations(runId, { cursor: cur, limit: HISTORY_PAGE, ...(through != null ? { through } : {}) }, { signal: abort.signal });
-        if (disposed) return false;
+        if (disposed) return { complete: false, nextCursor: cur, watermark };
         dispatch({ type: 'events', items: Array.isArray(page?.items) ? page.items : [], source });
-        if (!page?.has_more || page.next_cursor <= cur) return true;
+        watermark = page?.watermark ?? watermark;
+        if (!page?.has_more || page.next_cursor <= cur) return { complete: true, nextCursor: page?.next_cursor ?? cur, watermark };
         cur = page.next_cursor;
       }
-      return false;
+      return { complete: cur >= watermark, nextCursor: cur, watermark };
     }
 
     function scheduleRefresh() {
@@ -147,7 +153,7 @@ export function useRunObservability(runId: string, enabled: boolean) {
       abort.abort();
       dispatch({ type: 'revoked' }); set('revoked');
       setLastSyncAt(null); setSnapshotReceivedAt(null);
-      setHistory({ loading: false, complete: false, error: null });
+      setHistory({ loading: false, complete: false, error: null, nextCursor: 0, watermark: 0 });
     }
 
     function goOffline() { closeSource(); stopPolling(); mode = 'idle'; set('offline'); }
@@ -179,8 +185,9 @@ export function useRunObservability(runId: string, enabled: boolean) {
         } else if (reason === 'authorization_revoked') {
           revoke();
         } else {
+          failures = Math.min(failures + 1, MAX_STREAM_FAILURES);
           set('reconnecting');
-          void resync().then(() => { if (!disposed) openStream(); });
+          void resync().then(() => { if (!disposed) later(() => openStream(), backoffDelay(failures)); });
         }
       });
       src.onerror = () => {
@@ -205,16 +212,31 @@ export function useRunObservability(runId: string, enabled: boolean) {
       forcePolling: () => { failures = MAX_STREAM_FAILURES + 1; startPolling(); },
       resync,
       reopen: () => { failures = 0; void resync().then(() => { if (!disposed && !finishIfTerminal()) openStream(); }); },
+      loadMore: async () => {
+        if (disposed || stopped || historyRef.current.complete || historyRef.current.loading || loadingOlder) return;
+        const prior = historyRef.current;
+        if (prior.nextCursor >= prior.watermark) return;
+        loadingOlder = true;
+        setHistory({ ...prior, loading: true, error: null });
+        try {
+          const result = await fetchObservations(prior.nextCursor, prior.watermark, 'history');
+          if (!disposed) setHistory({ ...result, loading: false, error: null });
+        } catch (error) {
+          if (!disposed && !abort.signal.aborted) setHistory({ ...prior, loading: false, error });
+        } finally {
+          loadingOlder = false;
+        }
+      },
     };
 
     (async () => {
       try {
         const snap = await fetchSnapshot();
         if (!snap) return;
-        setHistory({ loading: true, complete: false, error: null });
+        setHistory({ loading: true, complete: snap.last_event_sequence === 0, error: null, nextCursor: 0, watermark: snap.last_event_sequence });
         fetchObservations(0, snap.last_event_sequence, 'history')
-          .then((complete) => { if (!disposed) setHistory({ loading: false, complete, error: null }); })
-          .catch((error) => { if (!disposed && !abort.signal.aborted) setHistory({ loading: false, complete: false, error }); });
+          .then((result) => { if (!disposed) setHistory({ ...result, loading: false, error: null }); })
+          .catch((error) => { if (!disposed && !abort.signal.aborted) setHistory((old) => ({ ...old, loading: false, error })); });
         if (isTerminal(snap.run.status)) { mode = 'idle'; set('closed'); }
         else openStream();
       } catch (err) {
@@ -244,10 +266,11 @@ export function useRunObservability(runId: string, enabled: boolean) {
   const forcePolling = useCallback(() => controls.current?.forcePolling(), []);
   const reopen = useCallback(() => controls.current?.reopen(), []);
   const retryLoad = useCallback(() => controls.current?.reopen(), []);
+  const loadMoreHistory = useCallback(() => controls.current?.loadMore(), []);
 
   return {
     state: state.runId === runId ? state : initLiveState(runId),
     connection: state.runId === runId ? connection : ('connecting' as ConnectionStatus), loadError, history, lastSyncAt, snapshotReceivedAt,
-    reconnect, forcePolling, reopen, retryLoad,
+    reconnect, forcePolling, reopen, retryLoad, loadMoreHistory,
   };
 }

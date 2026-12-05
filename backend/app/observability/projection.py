@@ -25,13 +25,15 @@ def integer(value):
 def project_event(row):
     """Explicit scalar allowlist; never serialize checkpoints or raw ORM objects."""
     data = row.event_data or {}
-    kind = row.event_type if re.fullmatch(r"[a-z_]+\.[a-z_]+", row.event_type) else "event.unknown"
+    if not isinstance(data, dict):
+        data = {}
+    kind = row.event_type if isinstance(row.event_type, str) and re.fullmatch(r"[a-z_]+\.[a-z_]+", row.event_type) else "event.unknown"
     code = data.get("error_code")
-    code = code if code in MESSAGES else None
+    code = code if isinstance(code, str) and code in MESSAGES else None
     delay = data.get("retry_delay_seconds", data.get("delay_seconds"))
     delay = delay if isinstance(delay, (int, float)) and math.isfinite(delay) and 0 <= delay <= 120 else None
     reason = data.get("reason")
-    reason = reason if reason in {"manual_retry", "manual_resume", "lease_expired", "worker_shutdown", "dependency_failed", "input_provided", "process_shutdown"} else None
+    reason = reason if isinstance(reason, str) and reason in {"manual_retry", "manual_resume", "lease_expired", "worker_shutdown", "dependency_failed", "input_provided", "process_shutdown"} else None
     next_at = data.get("next_attempt_at")
     try:
         metadata = EventMetadata(error_code=code, delay_seconds=delay, reason=reason,
@@ -42,11 +44,11 @@ def project_event(row):
     return ObservedEvent(
         schema_version=2 if data.get("schema_version") == 2 else 1,
         run_id=row.run_id, sequence_number=row.sequence_number, event_type=kind,
-        step_key=data.get("step_key") if data.get("step_key") in STEP_INFO else None,
+        step_key=data.get("step_key") if isinstance(data.get("step_key"), str) and data.get("step_key") in STEP_INFO else None,
         attempt_number=integer(data.get("attempt_number", data.get("attempt"))),
-        workflow_status=data.get("status") if data.get("status") in RUN_TRANSITIONS else "UNKNOWN",
-        step_status=data.get("step_status") if data.get("step_status") in STEP_TRANSITIONS else None,
-        attempt_status=data.get("attempt_status") if data.get("attempt_status") in {"RUNNING", "SUCCEEDED", "FAILED", "CANCELED", "INTERRUPTED"} else None,
+        workflow_status=data.get("status") if isinstance(data.get("status"), str) and data.get("status") in RUN_TRANSITIONS else "UNKNOWN",
+        step_status=data.get("step_status") if isinstance(data.get("step_status"), str) and data.get("step_status") in STEP_TRANSITIONS else None,
+        attempt_status=data.get("attempt_status") if isinstance(data.get("attempt_status"), str) and data.get("attempt_status") in {"RUNNING", "SUCCEEDED", "FAILED", "CANCELED", "INTERRUPTED"} else None,
         duration_ms=integer(data.get("duration_ms")),
         checkpoint_available=data.get("checkpoint_available") if isinstance(data.get("checkpoint_available"), bool) else None,
         created_at=row.created_at,
@@ -69,12 +71,14 @@ def definition_for(run, steps):
 
 
 def safe_outputs(step):
-    if step.checkpoint_data is None:
+    if not isinstance(step.checkpoint_data, dict):
         return {}
     if step.checkpoint_data.get("adapter") == "deterministic-development-v1":
         return {"checkpoint_saved": True, "synthetic_marker": integer(step.checkpoint_data.get("marker"))}
     data = step.checkpoint_data.get("data", {})
     result = {"checkpoint_saved": True}
+    if not isinstance(data, dict):
+        return result
     if step.step_key == "parse_resume":
         profile = data.get("profile", {})
         for key in ("skills", "experience", "education", "projects", "evidence"):

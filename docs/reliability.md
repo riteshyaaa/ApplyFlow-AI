@@ -1,4 +1,4 @@
-# Reliability verification — Phases 2 and 3
+# Reliability verification — Phases 2–4
 
 ## Executable evidence
 
@@ -46,7 +46,7 @@ claim it passed.
 - Cancel: no checkpoint commits after the cancellation request wins the run lock; already successful checkpoints remain.
 - Session delete: owner history intentionally disappears, so no retained audit trail; missing runs cannot be recreated by workers.
 - Local subprocess tests do not prove production supervision, proxy behavior, large-scale performance or provider idempotency.
-- Phase 3 adds verified real resume processing and paid AI; SSE, tracker, public failure lab and production deployment remain unimplemented/unverified.
+- Phase 3 adds real resume processing and paid AI. Phase 4 adds private SSE and observation; tracker, public failure lab and production deployment remain unimplemented/unverified.
 
 ## Phase 3 additions
 
@@ -71,3 +71,22 @@ replace real text/evidence/scoring/persistence. The separate live verification
 uses actual OpenAI calls, not fault fixtures. See PROGRESS.md for results and
 limits. Remote AI completion/charges can repeat after an ambiguous crash even
 though fenced database results cannot duplicate.
+
+## Phase 4 streaming and observer verification
+
+`test_observation_snapshots.py`, `test_observation_streams.py` and
+`test_observation_workers.py` exercise the PostgreSQL-backed snapshot/event
+projection and the actual CLI worker. Coverage includes locked snapshot and
+watermark consistency during a competing writer, safe scalar projection,
+malformed/future/wrong-run cursors, Last-Event-ID replay, bounded resource
+limits, session expiry/deletion, no open DB connection while disconnected,
+commit-during-replay delivery, transient retries, permanent failure/manual
+recovery, manual JD continuation, browser disconnect without worker impact,
+and SIGKILL/replacement retaining earlier checkpoints. Exact executed results
+and scenario-by-scenario status are in [PROGRESS.md](../PROGRESS.md).
+
+The reducer/replay Vitest suite covers validation, deduplication, sequence gaps,
+snapshot races, stale run guards, bounded backoff and immutable historical
+projection. It does not substitute for authenticated browser interaction.
+Production SSE behavior and full UI keyboard/mobile testing are not claimed
+without their own verification.

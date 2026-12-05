@@ -35,14 +35,14 @@ export default function Overview() {
       <section className="rise grid gap-8 border-b pb-10 lg:grid-cols-[1fr_300px] lg:items-end">
         <div>
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <Tag tone="primary">Phase {f?.phase ?? 3} · {f?.phase_name ?? 'Resume analysis'}</Tag>
+            <Tag tone="primary">Phase {f?.phase ?? 4} · {f?.phase_name ?? 'Live execution and observability'}</Tag>
             <Tag>engine {f ? (f.workflow_enabled ? 'enabled' : 'not enabled') : '...'}</Tag>
           </div>
           <h1 className="max-w-xl text-[28px] font-semibold leading-[1.15] tracking-tight md:text-[34px]" data-testid="text-tagline">
             {f?.tagline ?? 'Smarter applications. Transparent automation.'}
           </h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
-            ApplyFlow AI is being built to help tailor job applications and show how its backend works. This release adds resume analysis: submit a resume and a job, follow the run step by step, and review every match alongside the exact resume quote that supports it. Every run can now be followed live, step by step, and inspected or replayed later from History.
+            Submit a resume and job description, then inspect the actual steps, preserved attempts, retries and evidence-backed results. Each run is observable live and can be reviewed or replayed later from History. Replay reads stored events and never re-executes work.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Link to="/new-analysis" data-testid="link-new-analysis" className="group inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
@@ -72,18 +72,18 @@ export default function Overview() {
       <section className="rise space-y-4" style={{ animationDelay: '80ms' }}>
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight">Planned workflow architecture</h2>
+            <h2 className="text-lg font-semibold tracking-tight">Workflow structure</h2>
             <p className="text-sm text-muted-foreground">Static definition from the backend. These steps describe design, not execution.</p>
           </div>
-          <Tag tone="planned">static · not executing</Tag>
+          <Tag>static · not a run</Tag>
         </div>
-        <div className="overflow-x-auto rounded-lg border bg-card dot-grid">
-          <ol className="flex min-w-max items-stretch gap-0 p-5" data-testid="list-workflow-steps">
+        <div className="rounded-lg border bg-card dot-grid">
+          <ol className="grid gap-2 p-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="list-workflow-steps">
             {foundation.isLoading
               ? Array.from({ length: 5 }).map((_, i) => <li key={i} className="mr-6 h-24 w-44 animate-pulse rounded-md bg-muted" />)
               : f?.workflow_steps.map((s, i) => (
-                  <li key={s.key} className="flex items-center">
-                    <Link to={`/how-it-works?step=${encodeURIComponent(s.key)}`} data-testid={`link-step-${s.key}`} className="group block w-48 rounded-md border border-dashed bg-background p-3 transition-[border-color,transform] hover:-translate-y-0.5 hover:border-primary/50">
+                  <li key={s.key} className="min-w-0">
+                    <Link to={`/how-it-works?step=${encodeURIComponent(s.key)}`} data-testid={`link-step-${s.key}`} className="group block h-full min-h-28 rounded-md border border-dashed bg-background p-3 transition-[border-color,transform] hover:-translate-y-0.5 hover:border-primary/50">
                       <div className="flex items-center justify-between">
                         <span className="font-mono text-[11px] text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
                         <span className="font-mono text-[10px] text-planned">P{s.phase}</span>
@@ -91,7 +91,6 @@ export default function Overview() {
                       <p className="mt-2 text-sm font-medium">{s.title}</p>
                       <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{s.description}</p>
                     </Link>
-                    {i < (f?.workflow_steps.length ?? 0) - 1 && <span className="mx-2 h-px w-6 border-t border-dashed border-muted-foreground/40" aria-hidden />}
                   </li>
                 ))}
             {f && f.workflow_steps.length === 0 && <li className="text-sm text-muted-foreground">No workflow steps are defined yet.</li>}

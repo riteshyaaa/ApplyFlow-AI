@@ -84,14 +84,14 @@ export default function RunStatusPage() {
     const byKey = new Map(snap.steps.map((s) => [s.step_key, s]));
     const defs = snap.definition.length
       ? snap.definition
-      : [...snap.steps].sort((a, b) => a.step_order - b.step_order).map((s, i, arr) => ({ step_key: s.step_key, title: humanizeKey(s.step_key), purpose: '', dependencies: i ? [arr[i - 1].step_key] : [] }));
+      : [...snap.steps].sort((a, b) => a.step_order - b.step_order).map((s) => ({ step_key: s.step_key, title: humanizeKey(s.step_key), purpose: 'Stored step; definition unavailable.', dependencies: [] }));
     return defs.map((d) => {
       const s = byKey.get(d.step_key);
       if (replayActive) {
         const r = player.view.steps[d.step_key];
-        return { key: d.step_key, title: d.title, dependencies: d.dependencies, status: r?.status ?? 'PENDING', attempts: r?.attempts.length ?? 0, durationMs: r?.durationMs ?? null, checkpoint: false };
+         return { key: d.step_key, title: d.title, purpose: d.purpose, dependencies: d.dependencies, status: r?.status ?? 'PENDING', attempts: r?.attempts.length ?? 0, durationMs: r?.durationMs ?? null, checkpoint: false, errorCode: r?.errorCode };
       }
-      return { key: d.step_key, title: d.title, dependencies: d.dependencies, status: s?.status ?? 'PENDING', attempts: s?.attempt_count ?? 0, durationMs: s?.duration_ms ?? null, checkpoint: !!s?.checkpoint_available };
+       return { key: d.step_key, title: d.title, purpose: d.purpose, dependencies: d.dependencies, status: s?.status ?? 'PENDING', attempts: s?.attempt_count ?? 0, durationMs: s?.duration_ms ?? null, checkpoint: !!s?.checkpoint_available, errorCode: s?.error_code };
     });
   }, [snap, replayActive, player.view]);
 
@@ -332,20 +332,25 @@ export default function RunStatusPage() {
             }
             bodyClassName="p-0"
           >
-            {!replayActive && live.history.error ? <div className="p-3"><ErrorNotice error={live.history.error} title="Could not load earlier events" onRetry={live.reconnect} /></div> : null}
+            {!replayActive && live.history.error ? <div className="p-3"><ErrorNotice error={live.history.error} title="Could not load earlier events" onRetry={live.loadMoreHistory} /></div> : null}
             <EventTimeline
               events={replayActive ? replayEvents : state.events}
               cursorSeq={replayActive ? (player.view.current?.sequence_number ?? 0) : null}
               selectedSeq={selectedSeq}
               onSelectEvent={selectEvent}
               emptyText={live.history.loading ? 'Loading recorded events...' : 'No events have been recorded for this run yet.'}
+              canLoadMore={!replayActive && !live.history.complete && !live.history.loading && !live.history.error}
+              loadingMore={live.history.loading}
+              onLoadMore={live.loadMoreHistory}
             />
           </Panel>
         </div>
 
         <aside className="min-w-0 space-y-5">
           <Panel title="Step inspector" meta={replayActive ? 'replay' : 'live snapshot'}>
-            <StepInspector runId={runId} def={def} step={obsStep} policy={snap.policy} replaying={replayActive} replayStep={activeKey ? player.view.steps[activeKey] : undefined} />
+            <StepInspector runId={runId} def={def} step={obsStep} policy={snap.policy} replaying={replayActive} replayStep={activeKey ? player.view.steps[activeKey] : undefined}
+              relatedEvents={(replayActive ? replayEvents.slice(0, player.index) : state.events).filter((event) => event.step_key === activeKey)}
+              onSelectEvent={selectEvent} />
           </Panel>
           <Panel title="Performance" meta="backend-measured">
             <PerformancePanel timing={snap.timing} steps={snap.steps} definition={snap.definition} wallEstimateMs={wallEstimate} terminal={terminal} />

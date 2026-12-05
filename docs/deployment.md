@@ -6,13 +6,13 @@ The preferred stack is compatible: React/Vite, FastAPI/Python, Pydantic, SQLAlch
 
 Use the path router: `/` → React, `/api/*` → FastAPI, one browser origin, no wildcard credentialed CORS. API binds `0.0.0.0` and its assigned `PORT`. Static production frontend and API run commands are independently declared by their managed services.
 
-## Production target (not published in Phase 3)
+## Production target (not published in Phase 4)
 
-**Reserved VM** is the proposed target for the later persistent worker and long-lived SSE. Autoscale may stop idle processes and is unsuitable for assuming an always-on in-process worker. The worker will need leases/checkpoints even on an always-on VM because restarts and external-call ambiguity remain possible.
+**Reserved VM** remains the proposed target for the persistent worker and long-lived SSE. Autoscale may stop idle processes and is unsuitable for assuming an always-on in-process worker. The worker needs leases/checkpoints even on an always-on VM because restarts and external-call ambiguity remain possible.
 
-Phase 2 launches a separate **development** worker command/workflow. Workflows are development supervision, not proof of production worker supervision. Publishing/public-URL verification remain Phase 8; SSE is not implemented.
+The API streams the existing committed PostgreSQL event log with SSE. Phase 2 launches a separate **development** worker command/workflow. Workflows are development supervision, not proof of production worker supervision. Publishing/public-URL verification remain out of scope for this delivery.
 
-Phase 3 preserves those boundaries. The API and worker both need access to the
+Phase 4 preserves those boundaries. The API and worker both need access to the
 same PostgreSQL database and configured AI integration; keep credentials
 server-side. `openai`, `pypdf` and `python-multipart` are pinned in pyproject,
 requirements and the uv lockfile. The PDF subprocess requires the standard
@@ -50,6 +50,12 @@ The API does not execute queued work if the worker is stopped. Start it again to
 | WORKFLOW_RUN_LIMIT | 100 retained runs/session. |
 | WORKFLOW_CREATION_PER_MINUTE | 20 new runs/session/minute. |
 | WORKFLOW_TEST_CONTROLS | false; true only with APP_ENVIRONMENT=test permits trusted internal fault fixtures. Never needed by normal development worker. |
+| SSE_POLL_SECONDS | 1; short bounded database poll interval. |
+| SSE_HEARTBEAT_SECONDS | 10; SSE comment heartbeat, not a persisted event. |
+| SSE_BATCH_SIZE | 100; bounded committed events per poll, maximum 200. |
+| SSE_SESSION_LIMIT | 3 concurrent streams per session per API process. |
+| SSE_GLOBAL_LIMIT | 20 concurrent streams per API process. |
+| SSE_MAX_AGE_SECONDS | 300; clients resnapshot and reconnect after rotation. |
 
 The current deployment target has not been changed or published. Before production, provision an appropriate always-on worker and supervision, verify shutdown/restart behavior on that target and confirm schema/cookie/security settings. Do not assume a development console workflow is automatically deployed.
 
@@ -66,14 +72,18 @@ The current deployment target has not been changed or published. Before producti
 ## Open deployment acceptance items
 
 - Confirm Reserved VM service configuration supports API and worker process supervision.
+- Development-preview authenticated SSE check (2026-12-05): a cookie-authorized synthetic workflow returned `200 text/event-stream`, `Cache-Control: no-store`, `X-Accel-Buffering: no`, 20 committed events and the terminal close control in approximately 1.03 seconds. This quick run did not remain idle long enough to require a heartbeat; heartbeat behavior is covered by focused integration tests. This is not a public deployment check.
+- Replit's deployment documentation reviewed in Phase 4 does not specify SSE buffering or connection-duration guarantees; `X-Accel-Buffering: no` is advisory.
 - Test proxy SSE streaming, idle heartbeat behavior, replay cursors and cancellation after publishing.
 - Graceful termination, real process kill, lease expiry and restart recovery **passed locally against PostgreSQL**; repeat on the actual public deployment later.
 - Verify production schema availability and session-cookie behavior in the deployed origin.
 - Obtain the actual public URL only after a successful user-initiated publish.
 
-## Official sources reviewed for Phase 0
+## Official sources reviewed
 
 - [Deployment types / Reserved VM](https://docs.replit.com/features/publishing/deployment-types#reserved-vm)
 - [Development and production databases](https://docs.replit.com/features/data-and-storage/development-and-production)
+- [Deployment types](https://docs.replit.com/features/publishing/deployment-types)
+- [Port configuration](https://docs.replit.com/features/project-setup/ports)
 
-Official documentation identifies Reserved VMs as continuously running compute for always-on API servers and background workers. These sources establish compatibility direction, not proof of this application's eventual deployment behavior.
+Official documentation identifies Reserved VMs as continuously running compute for always-on API servers and background workers, but does not specify SSE proxy buffering or connection-duration guarantees. These sources establish compatibility direction, not proof of this application's eventual deployment behavior. The actual development-proxy test result is recorded in PROGRESS.md.

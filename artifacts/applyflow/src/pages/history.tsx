@@ -10,7 +10,7 @@ import { fmtMs, fmtTime, isSyntheticMode, modeLabel } from '@/features/execution
 import { StatusGlyph } from '@/features/execution/components/status-glyph';
 
 const LIMIT = 20;
-const STATUSES = ['', 'RUNNING', 'RETRYING', 'WAITING_FOR_INPUT', 'QUEUED', 'COMPLETED', 'FAILED', 'CANCELED'];
+const STATUSES = ['', 'QUEUED', 'RUNNING', 'RETRYING', 'WAITING_FOR_INPUT', 'INTERRUPTED', 'COMPLETED', 'FAILED', 'CANCELED'];
 
 function RunRow({ s }: { s: RunSummary }) {
   const synthetic = isSyntheticMode(s.workflow_mode);

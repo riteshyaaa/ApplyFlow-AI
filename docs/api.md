@@ -96,13 +96,30 @@ configuration can lower these ceilings. Default concurrent analyses: two.
 413 denotes upload/request length excess; 422 malformed/unsupported documents.
 Deletion is also a CSRF-protected mutation. See [processing.md](processing.md).
 
-## Later contracts — not enabled
+## Phase 4 execution observation
 
-These endpoints remain **not enabled** in Phase 3:
+| Method/path | Behavior |
+| --- | --- |
+| GET `/v1/runs/summaries?limit=20&offset=0&status=...` | Owner-scoped, paginated execution history across synthetic and analysis runs. |
+| GET `/v1/runs/{run_id}/snapshot` | Consistent owner-only run, versioned definition, steps, bounded attempts, safe counts and server watermark. Final results/checkpoint content are not included. |
+| GET `/v1/runs/{run_id}/observations?cursor=0&limit=100&through=...` | Safe page over the existing durable event sequence; `through` bounds snapshot history. |
+| GET `/v1/runs/{run_id}/attempts?step_key=...&limit=50&offset=0` | Owner-only paginated attempts; latest 50 are also present in each snapshot step. |
+| GET `/v1/runs/{run_id}/events?cursor=...&cursor_run_id=...` | Same-origin cookie-authorized SSE. `Last-Event-ID` takes precedence. Event IDs are `<run-uuid>:<sequence>`. |
 
-- Owner-authorized events SSE with replay cursor.
+SSE emits `workflow_event` messages for committed, allowlisted observations and
+`stream_closed` controls; heartbeat comments are not workflow events. Default
+limits are three streams per session, 20 per process, 1-second DB polling,
+10-second heartbeats, 100-event batches and 300-second stream rotation. Cursor
+format, cleanup and security details are in [observability.md](observability.md).
+Streaming caps are process-local; public infrastructure compatibility is not
+verified by the development-preview check.
+
+## Not enabled in Phase 4
+
+These endpoints remain **not enabled**:
+
 - Applications create/list/PATCH/DELETE with explicit Applied confirmation and normalized URL duplicate checks.
 - Dashboard aggregate counts from owner-scoped persisted executions.
 - Demo run POST with sample fixtures and per-run failure configuration.
 
-There is no SSE endpoint or public failure configuration. Both synthetic and real final results are unavailable until the final fenced persistence transaction succeeds.
+There is no public failure configuration. Both synthetic and real final results are unavailable until the final fenced persistence transaction succeeds.

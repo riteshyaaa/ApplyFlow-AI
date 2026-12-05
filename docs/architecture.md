@@ -1,6 +1,6 @@
 # Architecture — ApplyFlow AI
 
-## Current implementation — Phase 3
+## Current implementation — Phase 4
 
 ```text
 Browser — React + TypeScript + Vite
@@ -12,6 +12,7 @@ Shared path router
                     ├── typed request/response schemas
                     ├── safe request IDs and structured logs
                     ├── anonymous-session ownership + CSRF
+                    ├── same-origin SSE (read-only persisted-event projection)
                     └── SQLAlchemy 2 → PostgreSQL
                                            ├── owner-isolated sessions/preferences
                                            ├── runs / steps / attempts / ordered events
@@ -22,7 +23,7 @@ Shared path router
                               short transactions / SKIP LOCKED / fenced leases
 ```
 
-The frontend now supports resume submission, actual polled execution and persisted evidence-backed results. A separate versioned adapter performs real processing with explicit live AI or local test mode; the original Phase 2 synthetic adapter remains labeled and compatible. The architecture diagram remains **static documentation**, not live execution. See [processing.md](processing.md) for evidence, provider, storage and scoring decisions.
+The frontend supports resume submission, durable evidence-backed results, consistent run snapshots, SSE observation with polling fallback, an execution graph and client-only replay. A versioned adapter performs real processing with explicit live AI or local test mode; the original Phase 2 synthetic adapter remains labeled and compatible. This architecture diagram is **static system documentation**, not a particular run's execution graph. See [processing.md](processing.md) for evidence, provider, storage and scoring decisions and [observability.md](observability.md) for the snapshot/SSE protocol.
 
 ## Modular monolith and process boundaries
 

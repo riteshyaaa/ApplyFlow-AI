@@ -45,6 +45,34 @@ export default function HowItWorks() {
         </div>
       </section>
 
+      <section className="rise space-y-3" style={{ animationDelay: '45ms' }}>
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight">Static request and recovery path</h2>
+          <p className="mt-1 text-sm text-muted-foreground">This diagram explains the system, not the current state of any run.</p>
+        </div>
+        <div className="rounded-lg border bg-card p-4 md:p-5" aria-label="System architecture diagram" data-testid="diagram-architecture">
+          <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+            {[
+              ['Browser', 'Analysis request; live same-origin SSE observer'],
+              ['FastAPI', 'Session ownership, CSRF-protected commands and snapshot API'],
+              ['PostgreSQL', 'Durable queue, leases, fenced checkpoints, attempts and ordered events'],
+              ['Standalone worker', 'Claims queued steps; renews lease; recovers expired work'],
+              ['Versioned adapters', 'Resume extraction, provider adapter, deterministic scoring, validation and result persistence'],
+            ].map(([title, description], i) => (
+              <li key={title} className="relative rounded-md border bg-background p-3" data-testid={`architecture-stage-${i + 1}`}>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-primary">0{i + 1}</span>
+                <h3 className="mt-1 text-sm font-semibold">{title}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
+                {i < 4 && <span aria-hidden className="absolute -right-2 top-1/2 z-10 hidden -translate-y-1/2 rounded-full border bg-card px-1 text-muted-foreground xl:block">›</span>}
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 border-t pt-3 text-xs leading-relaxed text-muted-foreground">
+            Workers commit each validated checkpoint and event transactionally. Retry deadlines and lease fencing prevent stale workers from overwriting newer owners. External provider work is at-least-once if a process dies after the provider responds but before its checkpoint commits. The browser reconciles from the committed event log; deterministic compatibility scoring remains in application code.
+          </p>
+        </div>
+      </section>
+
       <div className="rise grid gap-5 lg:grid-cols-[280px_1fr]" style={{ animationDelay: '60ms' }}>
         <div className="rounded-lg border bg-card p-1.5" role="listbox" aria-label="Workflow steps" data-testid="list-steps">
           {foundation.isLoading && Array.from({ length: 5 }).map((_, i) => <div key={i} className="m-1 h-12 animate-pulse rounded bg-muted" />)}

@@ -40,8 +40,11 @@ def test_real_worker_stream_success_retry_and_measured_durations(workflow, scena
         assert len(completed) == 8
         assert [e["duration_ms"] for e in completed] == [s.duration_ms for s in snapshot.steps]
         if scenario != "delay":
-            assert any(e["event_type"] == "step.retry_scheduled" for e in events)
+            retries = [e for e in events if e["event_type"] == "step.retry_scheduled"]
+            assert retries and retries[0]["metadata"]["next_attempt_at"]
+            assert retries[0]["metadata"]["delay_seconds"] > 0
             assert snapshot.steps[5].attempt_count == 2 and snapshot.steps[0].attempt_count == 1
+            assert all(step.checkpoint_available and step.attempt_count == 1 for step in snapshot.steps[:5])
     finally:
         stop_worker(process)
 

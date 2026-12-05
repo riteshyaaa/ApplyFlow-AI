@@ -7,8 +7,9 @@ import { EVENT_FILTERS, eventCategories, fmtMs, matchesFilter, type EventFilter 
 
 const WINDOW = 200;
 
-export function EventTimeline({ events, onSelectEvent, selectedSeq, cursorSeq, emptyText }: {
+export function EventTimeline({ events, onSelectEvent, selectedSeq, cursorSeq, emptyText, canLoadMore, loadingMore, onLoadMore }: {
   events: ObservedEvent[]; onSelectEvent: (ev: ObservedEvent) => void; selectedSeq: number | null; cursorSeq?: number | null; emptyText: string;
+  canLoadMore?: boolean; loadingMore?: boolean; onLoadMore?: () => void;
 }) {
   const [filter, setFilter] = useState<EventFilter>('all');
   const [shown, setShown] = useState(WINDOW);
@@ -57,6 +58,11 @@ export function EventTimeline({ events, onSelectEvent, selectedSeq, cursorSeq, e
       </div>
       <div className="relative">
         <div ref={boxRef} onScroll={onScroll} className="max-h-[420px] overflow-y-auto" data-testid="list-events">
+          {canLoadMore && (
+            <button type="button" disabled={loadingMore} onClick={onLoadMore} className="w-full border-b py-2 text-xs text-primary hover:bg-muted disabled:opacity-50" data-testid="button-load-event-page">
+              {loadingMore ? 'Loading stored events…' : 'Load more stored events'}
+            </button>
+          )}
           {hidden > 0 && (
             <button type="button" onClick={() => setShown((s) => s + WINDOW)} className="w-full border-b py-2 text-xs text-primary hover:bg-muted" data-testid="button-earlier-events">
               Show {Math.min(WINDOW, hidden)} earlier of {hidden} hidden

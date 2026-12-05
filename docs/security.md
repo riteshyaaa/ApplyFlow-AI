@@ -47,6 +47,28 @@ provider-retention uncertainty and incomplete PII redaction remain explicit.
 
 ## Risks and later-phase controls
 
+### Phase 4 SSE and observation boundary
+
+Snapshots, attempt pages, history summaries, safe observations and streams
+derive ownership only from the existing session cookie; absent and foreign run
+IDs return the same not-found response. SSE authenticates before stream headers
+are sent and rechecks session expiry/deletion and run ownership on every poll.
+No credential appears in a query parameter. Response schemas exclude raw
+checkpoints, final results, resume/job text, prompts, stack traces and provider
+credentials. New event payloads remain in the existing JSONB table, but the
+observer projects a fixed allowlist rather than serializing that payload.
+
+Stream caps (3/session, 20/process by default) are local to each API process,
+not distributed abuse prevention. Session deletion/expiry closes an active
+stream, and the frontend clears its in-memory run state. Development-preview
+streaming was checked; no production buffering/duration guarantee is claimed.
+
+Automated tests cover wrong-owner snapshot/attempt/stream requests, revoked and
+expired sessions, malformed/future/wrong-run cursors, event-field injection,
+resource caps, disconnect cleanup and commit-during-replay. Real browser
+accessibility/viewport testing and production proxy behavior remain separate
+acceptance items.
+
 | Risk | Required control before enabling the feature |
 | --- | --- |
 | Cross-owner records or SSE leakage | Ownership check on every query, mutation, export and stream; same 404 for absent/foreign IDs; cross-session integration tests. |

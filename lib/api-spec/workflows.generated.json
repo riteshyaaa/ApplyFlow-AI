@@ -3251,6 +3251,16 @@
             "type": "integer",
             "title": "Active Attempt Ms"
           },
+          "interrupted_elapsed_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Interrupted Elapsed Ms"
+          },
+          "unmeasured_attempt_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Unmeasured Attempt Count"
+          },
           "initial_queue_ms": {
             "type": "integer",
             "title": "Initial Queue Ms"
@@ -3279,6 +3289,8 @@
         "required": [
           "wall_clock_ms",
           "active_attempt_ms",
+          "interrupted_elapsed_ms",
+          "unmeasured_attempt_count",
           "initial_queue_ms",
           "retry_wait_ms",
           "user_input_wait_ms",

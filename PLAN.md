@@ -70,13 +70,26 @@ The Phase 2 report is retained in `PROGRESS.md`; Phase 3 was subsequently author
 - [x] Complete one browser journey: validation, submit, 8/8 actual steps, persisted score/evidence, copy/local edit, reload, mobile navigation and session-deletion privacy.
 - [x] Document implementation, acceptance, commands, scenario evidence, limitations and a proposed-only Phase 4.
 
-### Proposed Phase 4 only — do not implement before review
+### Phase 4 — implementation and verification
 
-1. Owner-authorized SSE event replay with Last-Event-ID, heartbeat, disconnect cleanup and cursor deduplication.
-2. React Flow execution view driven by actual run/step/attempt/event state, plus accessible ordered-list alternative.
-3. Timeline/inspector and historical replay visibly distinguished from live execution; reconnect/reload preserves progress.
-4. Expose existing retry/cancel/input controls in the live view without introducing a second state machine.
-5. Verify two-session stream privacy, replay ordering/gaps, disconnect/reconnect and existing retry/recovery behavior.
+- [x] Preserve the Phase 3 PostgreSQL processing engine, data and test baseline.
+- [x] Add consistent, owner-authorized snapshots with versioned definitions, step/attempt state and safe summaries.
+- [x] Stream committed ordered observations over bounded same-origin SSE with replay cursors, cleanup and session revocation.
+- [x] Add a read-only React Flow execution page, accessible list, step inspector, bounded event timeline and measured timing.
+- [x] Add paginated owner-only history and client-only historical replay.
+- [x] Verify real worker retry, interruption/replacement, permanent failure and waiting-input continuation against PostgreSQL.
+- [x] Capture one approved synthetic-fixture OpenAI run in the authenticated live graph; record the actual worker/provider completion and delete the temporary session.
+- [ ] Complete the remaining authenticated browser journeys and keyboard/accessibility checks; verify public deployed-proxy behavior only after a future authorized publish.
+- [x] Document API, architecture, security, deployment boundaries, ADR, and A–K acceptance evidence.
+
+### Phase 5 — proposed only; not implemented
+
+1. Application records linked to completed real analysis runs.
+2. User-managed status, notes and follow-up dates; explicit user confirmation for any "Applied" state.
+3. Owner-scoped filters and dashboard aggregates from persisted application/run data.
+4. Safe export of selected user-owned records.
+
+The former Phase 4 outline was superseded by the supplied Phase 4 brief and is implemented above. Phase 5 is only a proposal in this delivery; no tracker tables, routes or UI were added.
 
 ## Phase roadmap
 

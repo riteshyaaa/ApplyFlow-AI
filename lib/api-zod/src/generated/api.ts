@@ -72,6 +72,10 @@ export const getWorkflowSnapshotResponsePolicyStepTimeoutSecondsDefault = 10;
 export const getWorkflowSnapshotResponsePolicyStepTimeoutSecondsMin = 0.05;
 export const getWorkflowSnapshotResponsePolicyStepTimeoutSecondsMax = 60;
 
+export const getWorkflowSnapshotResponseTimingInterruptedElapsedMsMin = 0;
+
+export const getWorkflowSnapshotResponseTimingUnmeasuredAttemptCountMin = 0;
+
 
 
 export const GetWorkflowSnapshotResponse = zod.object({
@@ -146,6 +150,8 @@ export const GetWorkflowSnapshotResponse = zod.object({
   "timing": zod.object({
   "wall_clock_ms": zod.int(),
   "active_attempt_ms": zod.int(),
+  "interrupted_elapsed_ms": zod.int().min(getWorkflowSnapshotResponseTimingInterruptedElapsedMsMin),
+  "unmeasured_attempt_count": zod.int().min(getWorkflowSnapshotResponseTimingUnmeasuredAttemptCountMin),
   "initial_queue_ms": zod.int(),
   "retry_wait_ms": zod.int(),
   "user_input_wait_ms": zod.int(),

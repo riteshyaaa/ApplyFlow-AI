@@ -7,7 +7,7 @@ import { computeLayout } from '../layout';
 import { fmtMs } from '../format';
 import { StatusGlyph, statusRing } from './status-glyph';
 
-export type GraphStep = { key: string; title: string; dependencies: string[]; status: string; attempts: number; durationMs: number | null; checkpoint: boolean };
+export type GraphStep = { key: string; title: string; purpose: string; dependencies: string[]; status: string; attempts: number; durationMs: number | null; checkpoint: boolean; errorCode?: string | null };
 
 type StepNodeData = GraphStep & { index: number; selected: boolean; current: boolean; onSelect: (k: string) => void };
 type StepNodeT = Node<StepNodeData, 'step'>;
@@ -20,7 +20,7 @@ const StepNode = memo(function StepNode({ data }: NodeProps<StepNodeT>) {
         type="button"
         onClick={() => data.onSelect(data.key)}
         aria-pressed={data.selected}
-        aria-label={`Step ${data.index + 1}, ${data.title}: ${statusLabel(data.status)}${data.attempts > 1 ? `, ${data.attempts} attempts` : ''}`}
+        aria-label={`Step ${data.index + 1}, ${data.title}: ${statusLabel(data.status)}${data.purpose ? `, ${data.purpose}` : ''}${data.attempts > 0 ? `, ${data.attempts} attempts` : ''}`}
         data-testid={`node-step-${data.key}`}
         className={cn(
           'nodrag nopan block w-full rounded-lg border-[1.5px] bg-card px-3 py-2.5 text-left shadow-xs transition-[box-shadow,transform] focus-visible:outline-2',
@@ -33,13 +33,15 @@ const StepNode = memo(function StepNode({ data }: NodeProps<StepNodeT>) {
           {data.current && <span className="rounded bg-accent px-1 font-mono text-[9px] uppercase tracking-wider text-accent-foreground">current</span>}
         </span>
         <span className="mt-0.5 block truncate text-[13px] font-medium">{data.title}</span>
+        {data.purpose && <span className="mt-1 line-clamp-2 block text-[10px] leading-snug text-muted-foreground">{data.purpose}</span>}
         <span className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
           <span className="inline-flex items-center gap-1"><StatusGlyph status={data.status} />{statusLabel(data.status)}</span>
           <span className="font-mono text-muted-foreground">{data.durationMs != null ? fmtMs(data.durationMs) : ''}</span>
         </span>
-        {(data.attempts > 1 || data.checkpoint) && (
+        {data.errorCode && <span className="mt-1 block truncate font-mono text-[10px] text-destructive">{data.errorCode}</span>}
+        {(data.attempts > 0 || data.checkpoint) && (
           <span className="mt-1 flex gap-1.5 font-mono text-[10px] text-muted-foreground">
-            {data.attempts > 1 && <span>{data.attempts} attempts</span>}
+            {data.attempts > 0 && <span>{data.attempts} {data.attempts === 1 ? 'attempt' : 'attempts'}</span>}
             {data.checkpoint && <span>checkpoint</span>}
           </span>
         )}

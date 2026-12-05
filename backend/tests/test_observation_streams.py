@@ -145,9 +145,13 @@ def test_explicit_projection_rejects_sensitive_fields(workflow):
     run, _ = store.create(owner, RunInput(idempotency_key="stream-projection-001"))
     with store.transaction() as db:
         row = db.scalar(select(WorkflowEvent).where(WorkflowEvent.run_id == run.id).limit(1))
-        row.event_data = {**row.event_data, "resume_text": "PRIVATE RESUME", "prompt": "PRIVATE PROMPT", "credentials": "PRIVATE KEY", "checkpoint_data": {"secret": "PRIVATE CHECKPOINT"}, "message": "PRIVATE RAW ERROR"}
-        view = project_event(row).model_dump_json()
+        row.event_data = {**row.event_data, "resume_text": "PRIVATE RESUME", "prompt": "PRIVATE PROMPT", "credentials": "PRIVATE KEY",
+            "checkpoint_data": {"secret": "PRIVATE CHECKPOINT"}, "message": "PRIVATE RAW ERROR", "status": {},
+            "attempt_status": [], "step_key": {}, "error_code": {}, "reason": []}
+        event = project_event(row)
+        view = event.model_dump_json()
     assert "PRIVATE" not in view and "checkpoint_data" not in view
+    assert event.workflow_status == "UNKNOWN" and event.step_key is None and event.metadata.error_code is None
 
 
 def test_global_stream_limit_is_bounded_and_release_idempotent(workflow):
