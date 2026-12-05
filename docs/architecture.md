@@ -38,8 +38,8 @@ POST /runs → transactional run + pending steps → immediate run ID
                                                   │
                    checkpoint + ordered event in one transaction
                                                   │
-             PostgreSQL event log → paginated REST history (implemented)
-                                  → SSE / React Flow (future Phase 4 only)
+              PostgreSQL event log → paginated REST history
+                                   → bounded SSE / React Flow observer
 ```
 
 Each service returns typed values and sanitized domain errors. The orchestration layer alone advances states, schedules retries and controls leases. Frontend timers must never synthesize processing state or duration.
@@ -62,7 +62,7 @@ Each service returns typed values and sanitized domain errors. The orchestration
 3. **At-least-once execution:** a worker can crash after an external provider responds but before a checkpoint commits. Idempotent local writes and provider idempotency help; exactly-once external execution is not promised.
 4. **Durable events rather than memory-only pub/sub:** allows reconnect/replay and process restart. Ordered IDs are cursors, not a claim of global wall-clock ordering.
 5. **FastAPI plus generated TS client:** runtime API schemas and the versioned frontend contract must stay aligned; codegen is rerun after contract changes.
-6. **Phase separation:** the core orchestrates and fences; versioned adapters perform either synthetic development steps or real analysis. The core itself does not contain provider/scoring/document logic. SSE, live graphs and the public failure lab remain future work.
+6. **Phase separation:** the core orchestrates and fences; versioned adapters perform either synthetic development steps or real analysis. The core itself does not contain provider/scoring/document logic. Private live observation is implemented over the durable event log; public failure demonstrations remain unimplemented.
 7. **Short transactions:** creation, claim, heartbeat, start, checkpoint, failure scheduling and control operations each open a fresh transaction. No transaction spans adapter execution, backoff waiting or process polling.
 8. **Fencing:** every worker mutation locks the run and checks worker ID, monotonically increasing generation, RUNNING status, unexpired database-clock lease and persistent cancellation flag. Deletion and terminal states cannot be undone by an old worker.
 9. **Atomic observability:** checkpoint, attempt outcome, step status and ordered event commit together; final result and run completion join the last checkpoint transaction. Structured worker event logs are emitted only after commit.
