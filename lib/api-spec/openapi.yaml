@@ -1,11 +1,39 @@
 openapi: 3.1.0
 info:
   title: Api
-  version: 0.4.0
-  description: ApplyFlow AI real processing with private consistent snapshots, durable observations, execution history and read-only live visualization. SSE uses native EventSource. No tracker or public lab.
+  version: 0.5.0
+  description: ApplyFlow AI private resume analysis, durable execution observability, owner-scoped application tracking, dashboard summaries, editable material versions and safe exports. Applications are never submitted automatically.
 servers:
   - url: /api
 paths:
+  /v1/dashboard:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1dashboard"
+  /v1/applications/export:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1applications~1export"
+  /v1/applications:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1applications"
+  /v1/applications/{application_id}:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1applications~1{application_id}"
+  /v1/applications/{application_id}/status-history:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1applications~1{application_id}~1status-history"
+  /v1/applications/{application_id}/status:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1applications~1{application_id}~1status"
+  /v1/applications/{application_id}/follow-up:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1applications~1{application_id}~1follow-up"
+  /v1/applications/{application_id}/archive:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1applications~1{application_id}~1archive"
+  /v1/applications/{application_id}/restore:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1applications~1{application_id}~1restore"
+  /v1/runs/{run_id}/save-application:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1save-application"
+  /v1/runs/{run_id}/materials:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1materials"
+  /v1/runs/{run_id}/materials/{material_id}:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1materials~1{material_id}"
+  /v1/runs/{run_id}/materials/{material_id}/reset:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1materials~1{material_id}~1reset"
+  /v1/runs/{run_id}/export:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1export"
   /v1/runs/summaries:
     $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1summaries"
   /v1/runs/{run_id}/snapshot:

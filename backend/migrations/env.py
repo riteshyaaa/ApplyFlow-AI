@@ -5,6 +5,7 @@ from backend.app.core.config import get_settings
 from backend.app.database.models import Base
 from backend.app.database import workflow_models  # Register migration metadata.
 from backend.app.database import processing_models  # Register versioned processing metadata.
+from backend.app.database import productivity_models  # Register owner-scoped Phase 5 metadata.
 
 config = context.config
 target_metadata = Base.metadata

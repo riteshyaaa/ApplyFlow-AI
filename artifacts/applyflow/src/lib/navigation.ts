@@ -11,7 +11,7 @@ export interface NavItem {
   availableInPhase: number;
 }
 
-export const CURRENT_PHASE = 4;
+export const CURRENT_PHASE = 5;
 
 export const NAV_ITEMS: NavItem[] = [
   { key: 'overview', path: '/', label: 'Overview', group: 'workspace', availableInPhase: 1 },

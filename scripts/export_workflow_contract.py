@@ -1,4 +1,4 @@
-"""Generate the Phase 2 contract fragment from FastAPI's typed runtime schemas.
+"""Generate workflow, processing and productivity contracts from FastAPI schemas.
 
 Keep the existing Phase 1 contract/hook names stable. The root OpenAPI document
 references just these new paths; regenerate this fragment and Orval together.
@@ -11,7 +11,19 @@ from backend.app.main import create_app
 
 def export():
     schema = create_app().openapi()
-    schema["paths"] = {key: value for key, value in schema["paths"].items() if key.startswith(("/api/v1/runs", "/api/v1/resumes", "/api/v1/capabilities"))}
+    schema["paths"] = {
+        key: value
+        for key, value in schema["paths"].items()
+        if key.startswith(
+            (
+                "/api/v1/runs",
+                "/api/v1/resumes",
+                "/api/v1/capabilities",
+                "/api/v1/applications",
+                "/api/v1/dashboard",
+            )
+        )
+    }
     # Export only the transitive schema dependencies of workflow paths. Copying
     # the full runtime schema would duplicate unrelated Phase 1 client entities.
     components = schema["components"]["schemas"]

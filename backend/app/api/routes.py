@@ -9,6 +9,7 @@ from backend.app.database.connection import get_db
 from backend.app.database.models import AnonymousSession
 from backend.app.database.workflow_models import WorkflowRun, WorkflowStep, StepAttempt, WorkflowEvent
 from backend.app.database.processing_models import ResumeRecord, AnalysisJob, AnalysisResultRecord, GeneratedMaterial, ProviderCall
+from backend.app.database.productivity_models import ApplicationRecord, ApplicationStatusHistory, GeneratedMaterialVersion
 from backend.app.services.foundation import get_foundation
 from backend.app.services.sessions import create_session, find_session, require_csrf
 
@@ -28,7 +29,11 @@ def readiness(db: Session = Depends(get_db)):
         db.execute(text("SELECT 1"))
         # Checks all required columns, not merely whether a TCP connection works.
         db.execute(select(AnonymousSession).limit(0))
-        for model in (WorkflowRun, WorkflowStep, StepAttempt, WorkflowEvent, ResumeRecord, AnalysisJob, AnalysisResultRecord, GeneratedMaterial, ProviderCall):
+        for model in (
+            WorkflowRun, WorkflowStep, StepAttempt, WorkflowEvent,
+            ResumeRecord, AnalysisJob, AnalysisResultRecord, GeneratedMaterial, ProviderCall,
+            ApplicationRecord, ApplicationStatusHistory, GeneratedMaterialVersion,
+        ):
             db.execute(select(model).limit(0))
     except SQLAlchemyError:
         raise HTTPException(503, detail={"code": "NOT_READY", "message": "The service is not ready. Please try again shortly."}) from None

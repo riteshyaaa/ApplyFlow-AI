@@ -6,6 +6,8 @@ from backend.app.api.routes import router
 from backend.app.api.workflow_routes import router as workflow_router
 from backend.app.api.processing_routes import router as processing_router
 from backend.app.api.observation_routes import router as observation_router
+from backend.app.api.productivity_routes import router as productivity_router
+from backend.app.database import productivity_models  # Register additive Phase 5 metadata.
 from backend.app.observability.streaming import StreamLimits
 from backend.app.core.config import get_settings
 from backend.app.core.errors import register_error_handlers
@@ -22,8 +24,8 @@ def create_app() -> FastAPI:
     configure_logging()
     app = FastAPI(
         title="ApplyFlow AI",
-        version="0.4.0",
-        description="Phase 4 evidence-based processing with consistent private execution snapshots, bounded SSE, versioned steps, attempts and historical event projections. No application tracker or public reliability lab.",
+        version="0.5.0",
+        description="Private evidence-backed analysis, durable execution observability, owner-scoped opportunity tracking, dashboard analytics and editable material exports. No public reliability lab or automatic application submission.",
         docs_url="/api/docs",
         redoc_url="/api/redoc",
         openapi_url="/api/openapi.json",
@@ -37,6 +39,7 @@ def create_app() -> FastAPI:
     app.include_router(observation_router)
     app.include_router(workflow_router)
     app.include_router(processing_router)
+    app.include_router(productivity_router)
 
     @app.get("/", include_in_schema=False)
     def root():
