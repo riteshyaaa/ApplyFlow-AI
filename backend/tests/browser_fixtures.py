@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import sys
 import uuid
 from uuid import UUID
@@ -11,7 +10,7 @@ from uuid import UUID
 from backend.app.core.config import get_settings
 from backend.app.workflows.schemas import RetryPolicy, RunInput, TestInjection
 from backend.app.workflows.store import WorkflowStore
-from backend.tests.processing_helpers import analysis
+from backend.tests.processing_helpers import JOB, analysis
 
 
 def make_store(queue: str) -> WorkflowStore:
@@ -28,14 +27,15 @@ def make_store(queue: str) -> WorkflowStore:
 def main() -> None:
     action, *args = sys.argv[1:]
     if action == "create":
-        owner_id, queue, kind, scenario, step_key, delay, backoff = args
+        owner_id, queue, kind, scenario, step_key, delay, backoff, *extra = args
+        job_text = extra[0] if extra else ""
         store = make_store(queue)
         injection = TestInjection(scenario=scenario, step_key=step_key, delay_seconds=float(delay)) if scenario else None
         if kind == "analysis":
             run, resume_id = analysis(
                 (store, UUID(owner_id)),
                 provider="deterministic_test",
-                job="" if step_key == "job_input" else None,
+                job=job_text or ("" if step_key == "job_input" else JOB),
                 injection=injection,
             )
         else:

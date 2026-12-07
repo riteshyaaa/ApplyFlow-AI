@@ -5,7 +5,7 @@ import { describeError, type Health } from '@/lib/errors';
 
 export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: string; title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="rise flex flex-col gap-4 border-b pb-6 md:flex-row md:items-end md:justify-between">
+    <header className="rise flex flex-col gap-4 border-b pb-6 lg:flex-row lg:items-end lg:justify-between">
       <div className="max-w-2xl">
         {eyebrow && <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{eyebrow}</p>}
         <h1 className="text-2xl font-semibold tracking-tight md:text-[28px]" data-testid="text-page-title">{title}</h1>
@@ -92,9 +92,9 @@ export function ErrorNotice({ error, title, onRetry, retrying }: { error: unknow
 
 export function Kv({ k, v, mono = true }: { k: string; v: ReactNode; mono?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2 text-sm [&+&]:border-t">
-      <dt className="text-muted-foreground">{k}</dt>
-      <dd className={cn('min-w-0 truncate text-right', mono && 'font-mono text-[13px]')}>{v}</dd>
+    <div className="flex min-w-0 items-baseline justify-between gap-4 py-2 text-sm [&+&]:border-t">
+      <dt className="min-w-0 break-words text-muted-foreground">{k}</dt>
+      <dd className={cn('max-w-full min-w-0 truncate text-right', mono && 'font-mono text-[13px]')}>{v}</dd>
     </div>
   );
 }

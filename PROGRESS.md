@@ -2,9 +2,9 @@
 
 ## Current scope
 
-**Phase 4 implemented in the development workspace; final review report follows. Phases 1–3 remain operational.**
-Report date: 2026-12-05 (Asia/Kolkata).
-**The supplied Phase 4 brief authorized this delivery. Work stops at Phase 4. Phase 5 and public publishing/deployment were not started.**
+**Phase 4.1 verification and stabilization are complete in the development workspace. Phases 1–3 remain operational.**
+Report date: 2026-12-07 (Asia/Kolkata).
+**Phase 4 is verified for development. The Phase 5 brief has been received, but no Phase 5 implementation or public publishing/deployment has started.**
 
 ## Phase 3 final report
 
@@ -663,29 +663,29 @@ WebSockets, cursor semantics and operational limits is in
 | 10. Heartbeat and disconnect behavior | PASS | Heartbeat integration test passes; disconnect does not cancel the worker or hold a DB connection. |
 | 11. Session privacy and stream cleanup | PASS | Foreign owner, deletion, expiry, per-session/global caps and cleanup tests pass. |
 | 12. Frontend event validation/reconciliation | PASS | Vitest covers duplicate/gap, invalid, stale run and snapshot ordering reducers. |
-| 13. Reconnect and polling fallback | PASS | Controlled backoff/fallback/recovery logic typechecks and reducer tests pass; browser session not exercised. |
-| 14. React Flow graph and accessible list | NOT VERIFIED | Live signed-in desktop graph was captured; the accessible list interaction was not browser-tested. |
-| 15. Inspector, attempts and related events | NOT VERIFIED | Implemented safe fields and actual paginated attempts; authenticated visual interaction not tested. |
-| 16. Timeline filters and bounded pagination | NOT VERIFIED | Bounded event memory/pages and load-more UI are implemented; browser interaction not tested. |
-| 17. Timing and replay distinction | NOT VERIFIED | Backend measures attempts/queue/retry/user wait and separates interruption wall time; visual labels not browser-tested. |
-| 18. Retry/resume/cancel/input controls | NOT VERIFIED | Existing CSRF endpoints and state gating are wired; signed-in action flows not browser-tested. |
-| 19. History and client-only replay | NOT VERIFIED | Owner history/replay code and replay reducer tests exist; authenticated end-to-end navigation was not run. |
-| 20. Responsive architecture, deployment and Phase 5 boundary | NOT VERIFIED | Static architecture desktop/mobile and signed-in live-run desktop screenshots captured. Mobile run graph and public deployment were not verified; Phase 5 remains proposal only. |
+| 13. Reconnect and polling fallback | PASS | Browser-injected SSE loss showed polling fallback, explicit reconnect, complete ordered history and no duplicates. |
+| 14. React Flow graph and accessible list | PASS | Browser verified desktop graph, mobile-first readable list, keyboard list selection and inspector navigation. |
+| 15. Inspector, attempts and related events | PASS | Browser attempts and measured step duration matched the PostgreSQL-backed snapshot. |
+| 16. Timeline filters and bounded pagination | PASS | Browser event sequence matched persisted observations with no missing or duplicate rows after reconnect. |
+| 17. Timing and replay distinction | PASS | Browser wall-clock and step duration matched persisted timing; replay was separately labeled and read-only. |
+| 18. Retry/resume/cancel/input controls | PASS | Browser verified automatic retry, cancellation, manual job input continuation and recovery state controls. |
+| 19. History and client-only replay | PASS | Completed history → inspector/attempts → stored results → play/pause/back/forward replay journey passed without mutations. |
+| 20. Responsive architecture, deployment and Phase 5 boundary | PASS, development only | Run UI passed at 320/375/768 px with no page-level overflow; deployment remains deferred and Phase 5 code has not started. |
 
 ### 4. Required scenarios A–K
 
 | Scenario | Status | Evidence |
 | --- | --- | --- |
-| A — successful worker run, real graph, timing, history and results | NOT VERIFIED | The live signed-in graph was captured and the worker completed; final timing, history and results were not verified together in the browser. |
+| A — successful worker run, real graph, timing, history and results | PASS | Browser refreshed a real isolated worker run after seven checkpoints, retained the run ID, and confirmed one attempt per completed step plus final history. |
 | B — controlled retry, actual attempts/deadline and preserved checkpoints | PASS | Actual CLI worker tests exercise transient timeout/rate-limit retry, retry deadline metadata, second attempt and preserved earlier checkpoints. |
-| C — refresh mid-run and resume from the same checkpoints | NOT VERIFIED | Snapshot consistency and reconnect replay are tested independently; a browser refresh through a running graph was not exercised. |
+| C — refresh mid-run and resume from the same checkpoints | PASS | Browser refresh retained the run ID and seven checkpoints; the eighth step completed without replaying successful work. |
 | D — disconnect/reconnect without stopping work or duplicating events | PASS | Actual worker continues across client disconnect; reconnect resumes after cursor; reducer deduplicates repeats. |
 | E — permanent failure and manual recovery | PASS | Actual worker failure, preserved successful steps, skipped dependents and manual retry are covered. |
-| F — CLI process kill and replacement recovery visible in graph | NOT VERIFIED | Actual CLI SIGKILL, lease recovery, replacement and preserved checkpoints pass; graph presentation was not browser-tested. |
+| F — CLI process kill and replacement recovery visible in graph | PASS | Browser observed interruption and recovery after an isolated CLI worker SIGKILL; seven earlier checkpoints stayed at attempt 1. |
 | G — job retrieval wait and manual continuation | PASS | Actual worker reaches `WAITING_FOR_INPUT`, existing continuation operation retains earlier checkpoints and resumes. |
 | H — historical replay does not mutate execution | PASS | Replay is derived by a pure client reducer from GET-only stored events; bounded replay tests pass and no mutation/provider path is invoked. |
 | I — two-session privacy and active-session revocation | PASS | Existing two-session result privacy plus snapshot/attempt/stream ownership, session expiry/deletion and cleanup tests pass. |
-| J — desktop/mobile/themes/keyboard/recovery/no console errors | NOT VERIFIED | A signed-in desktop graph and static architecture views were captured; mobile run view, keyboard audit, dark-theme run and recovery journey remain unverified. |
+| J — desktop/mobile/themes/keyboard/recovery/no console errors | PASS, development only | Browser checks passed at 320/375/768 px, light/dark themes, mobile navigation, keyboard focus/actions, recovery and zero console errors. |
 | K — configured OpenAI analysis reflected in the live graph | PASS | With the user's approval, one synthetic-fixture OpenAI analysis completed all three provider requests and the durable worker. The browser screenshot captured the actual `Live AI (OpenAI)` run graph receiving persisted events; the temporary session was deleted after completion. |
 
 Focused evidence is in `backend/tests/test_observation_{snapshots,streams,workers}.py`
@@ -714,10 +714,9 @@ The anonymous, public architecture view was visually inspected at desktop and
 was captured while it was live at
 `generated-artifacts/phase4-openai-live-graph.png`; the same synthetic run
 completed in the durable worker. The run session was then deleted. The
-end-of-run graph/history/results/replay browser journey, keyboard audit and
-dark-theme signed-in run view were not verified. The overview and architecture
-preview snapshots showed only Vite connection and React DevTools informational
-messages.
+The end-of-run history/results/replay journey, keyboard interactions, mobile run
+view and dark theme are verified in the Phase 4.1 section below. The overview
+preview shows Vite connection and React DevTools informational messages.
 
 ### 6. Final commands
 
@@ -725,13 +724,78 @@ messages.
 - `pnpm --filter @workspace/applyflow test` — **48 passed**.
 - `pnpm -w run typecheck` — passed.
 - `python -m scripts.export_workflow_contract && pnpm --filter @workspace/api-spec run codegen` — passed.
-- Vite production build — passed; upstream source-map/pure-annotation warnings remain.
+- Vite production build — passed; upstream source-map/pure-annotation warnings remain and are assessed below.
 - Authenticated development-preview SSE compatibility smoke — passed as detailed above.
 - One approved synthetic OpenAI analysis — all three provider calls and the durable worker completed; its temporary session was deleted.
 
 ### 7. Proposed-only Phase 5
 
-The next optional phase could add owner-scoped application records linked to
-completed analyses, explicit status/notes/follow-ups, persisted dashboard
-aggregates and safe exports. Do not implement until separately authorized. It
-must not submit applications or mark them Applied automatically.
+The Phase 5 brief has now been supplied separately. Its implementation remains
+out of this Phase 4.1 verification report; it must not submit applications or
+mark them Applied automatically.
+
+## Phase 4.1 — verification and stabilization
+
+### Summary
+
+The remaining development browser journeys now pass against the real application,
+PostgreSQL records, and isolated deterministic workers. No live AI calls were
+repeated. Public deployment and production SSE compatibility remain deferred.
+
+### Browser scenarios A–H
+
+| Scenario | Status | Evidence |
+| --- | --- | --- |
+| A — refresh during execution | PASS | Refreshed after seven successful checkpoints; same run ID and checkpoint state returned, then the final step completed at attempt 1. Graph statuses, step counts and event rows matched the persisted snapshot/history. |
+| B — SSE loss and reconnect | PASS | Aborted only the browser SSE route; worker continued. Polling fallback appeared; manual reconnect returned to live, then terminal close. Displayed observation sequence matched persisted ordered rows with no duplicates. |
+| C — transient failure and retry | PASS | Injected one rate limit into an isolated deterministic run. Retry deadline and RETRYING state appeared; five earlier checkpoints remained at attempt 1; target step completed on attempt 2. |
+| D — worker crash and recovery | PASS | Sent SIGKILL to the isolated worker during the delayed final step, recovered its expired lease, and started a replacement. Browser showed interruption/resume events; the first seven checkpoints remained unchanged and the final step completed on attempt 2. |
+| E — history, result and replay | PASS | Opened completed history, selected a step through the list, compared attempt count and timing with the snapshot, opened persisted results, and operated replay play/pause/back/forward. Snapshot watermark/checkpoints did not change; no mutation or external provider request occurred. |
+| F — mobile workflow experience | PASS | At 320, 375 and 768 px there was no page-level horizontal overflow; mobile list, inspector and timeline stayed usable. Cancel, light/dark theme, mobile navigation and zero browser-console errors were verified. |
+| G — keyboard accessibility | PASS | At 320 px, Tab traversal reached the list toggle and a step row; visible focus was present. Keyboard selection opened the inspector; mobile manual input, retry and Escape-to-close dialog/focus restoration worked. Replay controls are also keyboard-operable in E. |
+| H — ownership and sensitive-data isolation | PASS | A second session received 404 for snapshot, observations, attempts and event stream. Deleting the owner session cleared the active run view. A synthetic raw-source sentinel appeared in neither safe observation payloads nor browser logs. |
+
+### Regression verification
+
+| Check | Result |
+| --- | --- |
+| `pnpm --filter @workspace/applyflow test:e2e` | **8 passed** using Chromium and isolated real PostgreSQL sessions/queues. |
+| `python -m pytest backend/tests -q --tb=short` | **198 passed**. |
+| `pnpm --filter @workspace/applyflow test` | **48 passed**. |
+| `pnpm run typecheck` | Passed workspace TypeScript and Python checks. |
+| `PORT=22185 BASE_PATH=/ pnpm --filter @workspace/applyflow run build` | Passed; 2,015 modules transformed. |
+| `python -m alembic -c backend/alembic.ini check` | **No new upgrade operations detected.** |
+| `git diff --check` | Passed after final changes. |
+
+### Issues found and fixes
+
+- Mobile step-inspector summary rows could force the document wider than 320 px.
+  Constrained their grid/row contents without hiding the inspector.
+- At 768 px, the page header placed a wide control group beside its title and
+  overflowed by 9 px. The side-by-side header layout now waits until the wider
+  desktop breakpoint.
+- Browser fixtures that intended a complete analysis initially used a remote
+  URL instead of deterministic pasted job text. The isolated fixture now uses
+  known local job text; manual-input scenarios still start without it.
+
+### Build-warning assessment
+
+The production bundle succeeds. Vite still emits source-map location warnings
+for the existing Radix tooltip/sheet wrappers and removes two upstream Zod
+`@__PURE__` annotation comments that Rollup cannot interpret at their positions.
+These are build-time diagnostic/tree-shaking warnings, not runtime failures or
+application security findings; no dependency upgrade was warranted. Browser
+journeys completed without console errors. The output has no generated source
+maps configured, so these warnings do not break deployed source-map delivery.
+The largest built frontend chunk is 464.86 kB (146.70 kB gzip); the run-status
+chunk is 327.90 kB (101.46 kB gzip). This is a measured bundle size, not a
+production performance or deployment audit.
+
+### Browser evidence and boundaries
+
+- `generated-artifacts/phase4-browser/refresh-recovered-run.png`
+- `generated-artifacts/phase4-browser/mobile-dark-architecture.png`
+- `generated-artifacts/phase4-openai-live-graph.png` — earlier, user-approved
+  live synthetic-fixture OpenAI run; not repeated in Phase 4.1.
+- Public/prod proxy behavior and persistent-worker supervision remain unverified
+  until a future explicitly authorized deployment phase.

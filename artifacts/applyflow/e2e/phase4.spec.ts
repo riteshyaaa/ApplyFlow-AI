@@ -15,6 +15,7 @@ const workers = new Set<ChildProcess>();
 
 async function openSession(page: Page): Promise<Session> {
   await page.goto('/');
+  await expect(page.getByTestId('text-sidebar-workspace')).toContainText('Personal workspace');
   const session = await page.evaluate(async () => {
     const response = await fetch('/api/v1/session');
     if (!response.ok) throw new Error(`Session request failed: ${response.status}`);
@@ -28,13 +29,14 @@ async function openSession(page: Page): Promise<Session> {
 function seedRun(
   owner: string,
   kind = 'synthetic',
-  options: { scenario?: string; step?: string; delay?: number; backoff?: number; queue?: string } = {},
+  options: { scenario?: string; step?: string; delay?: number; backoff?: number; queue?: string; job?: string } = {},
 ): Run {
   const queue = options.queue ?? `browser-${crypto.randomUUID().replaceAll('-', '')}`;
   const output = execFileSync('python', [
     '-m', 'backend.tests.browser_fixtures', 'create', owner, queue, kind,
     options.scenario ?? '', options.step ?? 'generate_materials',
     String(options.delay ?? 0.5), String(options.backoff ?? 0.01),
+    options.job ?? '',
   ], {
     cwd: workspace,
     encoding: 'utf8',
@@ -110,6 +112,25 @@ async function assertGraphMatchesSnapshot(page: Page, runId: string) {
     if (step.attempt_count > 0) await expect(node).toContainText(`${step.attempt_count} attempt`);
     if (step.checkpoint_available) await expect(node).toContainText('checkpoint');
   }
+}
+
+function formatDuration(value: number | null) {
+  if (value == null || !Number.isFinite(value)) return 'unavailable';
+  if (value < 1000) return `${Math.round(value)} ms`;
+  if (value < 60_000) return `${(value / 1000).toFixed(2)} s`;
+  const minutes = Math.floor(value / 60_000);
+  const seconds = Math.round((value % 60_000) / 1000);
+  if (minutes < 60) return `${minutes} min ${seconds} s`;
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+async function tabUntil(page: Page, testId: string, limit = 80) {
+  for (let index = 0; index < limit; index++) {
+    const active = await page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.testid ?? null);
+    if (active === testId) return true;
+    await page.keyboard.press('Tab');
+  }
+  return false;
 }
 
 test.beforeEach(async ({ page }) => {
@@ -254,11 +275,17 @@ test('E: history opens results and immutable replay controls', async ({ page }) 
   await expect(page.getByTestId(`row-run-${run.run_id}`)).toBeVisible();
   await page.getByTestId(`link-run-${run.run_id}`).click();
   await expect(page.getByTestId('graph-workflow')).toBeVisible();
-  await page.getByTestId('node-step-parse_resume').click();
+  await page.getByTestId('button-view-list').click();
+  await page.getByTestId('row-step-parse_resume').click();
   await expect(page.getByTestId('panel-inspector')).toBeVisible();
+  const inspectedStep = before.steps.find((step: any) => step.step_key === 'parse_resume');
+  expect(inspectedStep).toBeTruthy();
+  await expect(page.getByTestId('list-attempts')).toContainText(`Attempt ${inspectedStep.attempt_count}`);
+  await expect(page.getByTestId('panel-inspector')).toContainText(formatDuration(inspectedStep.duration_ms));
+  await expect(page.getByTestId('text-wall-clock')).toHaveText(formatDuration(before.timing.wall_clock_ms));
   await page.getByTestId('link-results').click();
   await expect(page.getByTestId('text-overall-score')).toBeVisible();
-  await expect(page.getByTestId('material-professional_summary-0')).toBeVisible();
+  await expect(page.getByTestId('input-material-0')).toBeVisible();
   await page.getByTestId('link-run-status').click();
   await expect(page.getByTestId('graph-workflow')).toBeVisible();
 
@@ -296,14 +323,25 @@ test('F: mobile layouts, accessible list, inspector, cancellation and themes', a
   const session = sessions[0];
   const run = seedRun(session.id, 'synthetic', { scenario: 'delay', step: 'persist_results', delay: 20 });
   const worker = startWorker(run.queue);
+  const browserErrors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') browserErrors.push(message.text());
+  });
   await page.goto(`/runs/${run.run_id}`);
   await expect(page.getByTestId('graph-workflow')).toBeVisible();
   await expect(page.getByTestId('status-connection')).toHaveAttribute('data-status', 'live');
 
   for (const width of [320, 375, 768]) {
     await page.setViewportSize({ width, height: 900 });
-    const dimensions = await page.evaluate(() => ({ width: window.innerWidth, page: document.documentElement.scrollWidth }));
-    expect(dimensions.page).toBeLessThanOrEqual(dimensions.width);
+    const dimensions = await page.evaluate(() => {
+      const width = window.innerWidth;
+      const overflow = [...document.querySelectorAll<HTMLElement>('body *')]
+        .map((element) => ({ tag: element.tagName, testid: element.dataset.testid, cls: element.className.toString().slice(0, 90), right: Math.round(element.getBoundingClientRect().right), scroll: element.scrollWidth }))
+        .filter((item) => item.right > width + 1)
+        .slice(0, 8);
+      return { width, page: document.documentElement.scrollWidth, overflow };
+    });
+    expect(dimensions.page, JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.width);
     await page.getByTestId('button-view-list').click();
     await expect(page.getByTestId('list-steps')).toBeVisible();
     await page.getByTestId('row-step-parse_resume').click();
@@ -320,13 +358,16 @@ test('F: mobile layouts, accessible list, inspector, cancellation and themes', a
   await waitForStatus(page, run.run_id, 'CANCELED');
 
   await page.goto('/settings');
+  expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(false);
   await page.getByTestId('button-theme-dark').click();
   await page.getByTestId('button-save-preferences').click();
   await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true);
-  await page.goto('/how-it-works');
+  await page.getByTestId('button-open-nav').click();
+  await page.locator('[data-testid="link-nav-how-it-works"]:visible').click();
   const dark = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(dark).not.toBe('');
   await page.screenshot({ path: resolve(evidenceDir, 'mobile-dark-architecture.png'), fullPage: true });
+  expect(browserErrors).toEqual([]);
   await stopWorker(worker);
 });
 
@@ -336,7 +377,10 @@ test('G: keyboard navigation operates manual input, retry and dialogs', async ({
   const inputWorker = startWorker(inputRun.queue, true);
   await page.goto(`/runs/${inputRun.run_id}`);
   await waitForStatus(page, inputRun.run_id, 'WAITING_FOR_INPUT', 25_000);
+  await page.setViewportSize({ width: 320, height: 900 });
   await expect(page.getByTestId('button-provide-input')).toBeVisible();
+  const inputLayout = await page.evaluate(() => ({ viewport: innerWidth, page: document.documentElement.scrollWidth }));
+  expect(inputLayout.page).toBeLessThanOrEqual(inputLayout.viewport);
   await page.getByTestId('input-provide-description').fill(
     'Required skills: Python and React. Experience: at least two years building accessible software. Responsibilities: deliver reliable applications.',
   );
@@ -347,19 +391,42 @@ test('G: keyboard navigation operates manual input, retry and dialogs', async ({
   expect(inputFinal.steps.slice(0, 2).every((step: any) => step.checkpoint_available)).toBe(true);
   await stopWorker(inputWorker);
 
+  await page.goto(`/runs/${inputRun.run_id}`);
+  await page.keyboard.press('Tab');
+  const firstFocus = await page.evaluate(() => {
+    const element = document.activeElement as HTMLElement;
+    const style = getComputedStyle(element);
+    return {
+      testId: element.dataset.testid,
+      focusVisible: element.matches(':focus-visible'),
+      outlined: style.outlineStyle !== 'none' && style.outlineWidth !== '0px',
+      ring: style.boxShadow !== 'none',
+    };
+  });
+  expect(firstFocus.testId).toBeTruthy();
+  expect(firstFocus.focusVisible || firstFocus.outlined || firstFocus.ring).toBe(true);
+  expect(await tabUntil(page, 'button-view-list')).toBe(true);
+  await page.keyboard.press('Enter');
+  expect(await tabUntil(page, 'row-step-parse_resume')).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('row-step-parse_resume')).toHaveAttribute('aria-current', 'step');
+  await expect(page.getByTestId('panel-inspector')).toContainText('Parse resume');
+
   const failedRun = seedRun(session.id, 'synthetic', { scenario: 'permanent', step: 'generate_materials' });
   const retryWorker = startWorker(failedRun.queue);
   await page.goto(`/runs/${failedRun.run_id}`);
   await waitForStatus(page, failedRun.run_id, 'FAILED', 25_000);
-  await page.getByTestId('button-retry-run').focus();
+  const beforeRetry = await snapshot(page, failedRun.run_id);
+  expect(await tabUntil(page, 'button-retry-run')).toBe(true);
   await page.keyboard.press('Enter');
-  await expect.poll(async () => (await snapshot(page, failedRun.run_id)).run.status, { timeout: 8_000 }).not.toBe('FAILED');
+  await expect.poll(async () => (await snapshot(page, failedRun.run_id)).last_event_sequence, { timeout: 8_000 })
+    .toBeGreaterThan(beforeRetry.last_event_sequence);
   await waitForStatus(page, failedRun.run_id, 'FAILED', 20_000);
   const retried = await snapshot(page, failedRun.run_id);
   expect(retried.steps.slice(0, 5).every((step: any) => step.status === 'SUCCEEDED' && step.attempt_count === 1)).toBe(true);
 
   await page.goto('/settings');
-  await page.getByTestId('button-delete-session').focus();
+  expect(await tabUntil(page, 'button-delete-session')).toBe(true);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -370,10 +437,13 @@ test('G: keyboard navigation operates manual input, retry and dialogs', async ({
 
 test('H: foreign sessions cannot inspect, stream, or retain a deleted run', async ({ browser, page }) => {
   const owner = sessions[0];
-  const run = seedRun(owner.id);
+  const privateMarker = 'BROWSER_PRIVATE_SOURCE_SENTINEL_7C91';
+  const run = seedRun(owner.id, 'analysis', {
+    job: `Required skills\nPython\nReact\nExperience\nAt least two years of professional software development.\nResponsibilities\nBuild accessible, reliable applications.\n${privateMarker}`,
+  });
   const foreignContext = await browser.newContext();
   const foreignPage = await foreignContext.newPage();
-  const foreign = await openSession(foreignPage);
+  await openSession(foreignPage);
   const responses = await foreignPage.evaluate(async (id) => {
     const urls = [
       `/api/v1/runs/${id}/snapshot`,
@@ -386,8 +456,21 @@ test('H: foreign sessions cannot inspect, stream, or retain a deleted run', asyn
   }, run.run_id);
   expect(responses).toEqual([404, 404, 404, 404]);
 
+  const browserLogs: string[] = [];
+  page.on('console', (message) => browserLogs.push(message.text()));
+  const worker = startWorker(run.queue);
   await page.goto(`/runs/${run.run_id}`);
   await expect(page.getByTestId('graph-workflow')).toBeVisible();
+  await waitForStatus(page, run.run_id, 'COMPLETED', 35_000);
+  const safeEvents = await observations(page, run.run_id);
+  expect(JSON.stringify(safeEvents)).not.toContain(privateMarker);
+  expect(browserLogs.join('\n')).not.toContain(privateMarker);
+  await stopWorker(worker);
+
+  const activeRun = seedRun(owner.id);
+  await page.goto(`/runs/${activeRun.run_id}`);
+  await expect(page.getByTestId('graph-workflow')).toBeVisible();
+  await expect(page.getByTestId('status-connection')).toHaveAttribute('data-status', 'live');
   await page.evaluate((csrf) => fetch('/api/v1/session', {
     method: 'DELETE',
     headers: { 'X-CSRF-Token': csrf },

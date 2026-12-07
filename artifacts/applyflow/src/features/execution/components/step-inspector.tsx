@@ -11,7 +11,7 @@ const PAGE = 50;
 function SafeTable({ title, data }: { title: string; data: Record<string, string | number | boolean | null> | undefined }) {
   const entries = Object.entries(data ?? {});
   return (
-    <div>
+    <div className="min-w-0">
       <h4 className="mb-1 text-xs font-medium text-muted-foreground">{title}</h4>
       {entries.length === 0 ? (
         <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">None recorded.</p>
@@ -79,14 +79,14 @@ export function StepInspector({ runId, def, step, policy, replayStep, replaying,
   if (replaying) {
     const r = replayStep;
     return (
-      <div className="space-y-4" data-testid="panel-inspector">
+      <div className="min-w-0 space-y-4" data-testid="panel-inspector">
         <div>
           <h3 className="text-base font-semibold tracking-tight">{title}</h3>
           <p className="font-mono text-[11px] text-muted-foreground">{key}</p>
         </div>
         <Tag tone={statusTone(r?.status ?? 'PENDING')}>{statusLabel(r?.status ?? 'PENDING')} at this point in replay</Tag>
         {def?.purpose && <p className="text-sm text-muted-foreground">{def.purpose}</p>}
-        <dl className="rounded-md border bg-background px-3">
+        <dl className="min-w-0 rounded-md border bg-background px-3">
           <Kv k="Last reported duration" v={fmtMs(r?.durationMs)} />
           <Kv k="Last error code" v={r?.errorCode ?? '-'} />
         </dl>
@@ -100,7 +100,7 @@ export function StepInspector({ runId, def, step, policy, replayStep, replaying,
 
   const max = policy?.max_attempts;
   return (
-    <div className="space-y-4" data-testid="panel-inspector">
+    <div className="min-w-0 space-y-4" data-testid="panel-inspector">
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-base font-semibold tracking-tight">{title}</h3>
@@ -116,7 +116,7 @@ export function StepInspector({ runId, def, step, policy, replayStep, replaying,
       )}
       {step ? (
         <>
-          <dl className="rounded-md border bg-background px-3">
+          <dl className="min-w-0 rounded-md border bg-background px-3">
             <Kv k="Started" v={fmtTime(step.started_at)} />
             <Kv k="Completed" v={fmtTime(step.completed_at)} />
             <Kv k="Measured duration" v={fmtMs(step.duration_ms)} />
@@ -129,7 +129,7 @@ export function StepInspector({ runId, def, step, policy, replayStep, replaying,
               {step.error_code && <span className="font-mono">{step.error_code}: </span>}{step.error_message}
             </p>
           )}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <SafeTable title="Safe inputs (counts only)" data={step.safe_inputs} />
             <SafeTable title="Safe outputs (counts only)" data={step.safe_outputs} />
           </div>
