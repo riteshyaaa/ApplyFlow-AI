@@ -14,9 +14,18 @@ class RetryPolicy(BaseModel):
     step_timeout_seconds: float = Field(default=10, ge=0.05, le=60)
 
 
+def retry_policy_from_configuration(configuration: dict) -> RetryPolicy:
+    values = {
+        key: value
+        for key, value in configuration.items()
+        if not key.startswith("_") and key != "reliability_lab"
+    }
+    return RetryPolicy.model_validate(values)
+
+
 class SyntheticInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    sample_id: Literal["engine-sample-v1"] = "engine-sample-v1"
+    sample_id: Literal["engine-sample-v1", "analyst-sample-v1", "designer-sample-v1"] = "engine-sample-v1"
 
 
 class RunInput(BaseModel):
@@ -141,6 +150,7 @@ class ExecutionContext(BaseModel):
     dependencies: dict[str, dict]
     policy: RetryPolicy
     injection: TestInjection | None = None
+    reliability_scenario: str | None = None
 
 
 class StepResult(BaseModel):

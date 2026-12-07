@@ -2,9 +2,9 @@
 
 ## Current scope
 
-**Phase 4.1 verification and stabilization are complete in the development workspace. Phases 1–3 remain operational.**
-Report date: 2026-12-07 (Asia/Kolkata).
-**Phase 4 is verified for development. The Phase 5 brief has been received, but no Phase 5 implementation or public publishing/deployment has started.**
+**Phase 4.1 and Phase 6 are verified in the development workspace. Phase 5 remains partial and unverified.**
+Report date: 2026-12-08 (Asia/Kolkata).
+**Do not claim Phase 5 complete, start Phase 7, or publish.**
 
 ## Phase 3 final report
 
@@ -728,11 +728,12 @@ preview shows Vite connection and React DevTools informational messages.
 - Authenticated development-preview SSE compatibility smoke — passed as detailed above.
 - One approved synthetic OpenAI analysis — all three provider calls and the durable worker completed; its temporary session was deleted.
 
-### 7. Proposed-only Phase 5
+### 7. Phase 5 status note
 
-The Phase 5 brief has now been supplied separately. Its implementation remains
-out of this Phase 4.1 verification report; it must not submit applications or
-mark them Applied automatically.
+The Phase 5 brief was supplied after this Phase 4.1 report. Partial tracker
+backend/dashboard changes now exist, but the tracker UI, tests, browser journey
+and acceptance checks remain incomplete. No applications are submitted or
+marked Applied automatically.
 
 ## Phase 4.1 — verification and stabilization
 
@@ -799,3 +800,54 @@ production performance or deployment audit.
   live synthetic-fixture OpenAI run; not repeated in Phase 4.1.
 - Public/prod proxy behavior and persistent-worker supervision remain unverified
   until a future explicitly authorized deployment phase.
+
+## Phase 6 final report — Reliability Lab
+
+### Scope and boundaries
+
+Phase 6 was authorized independently of Phase 5. The Reliability Lab now
+provides two fictional samples and five fixed, server-defined scenarios. It
+creates ordinary owner-scoped PostgreSQL workflow runs and uses the existing
+durable worker, leases, checkpoints, attempts, timing, ordered events and
+retry/resume/cancel endpoints. The browser cannot provide arbitrary steps,
+failure payloads, durations, workflow configuration or sample text. Sample
+content is not parsed, scored, submitted, sent to live AI or used as real
+analysis input. Lab metadata is stored in existing JSONB configuration; no
+Phase 6 database migration was added.
+
+Phase 5 remains partial and unverified. Its existing changes were preserved.
+Phase 7, production migration and publishing were not started.
+
+### Acceptance scenarios
+
+| Scenario | Result |
+| --- | --- |
+| Fixed sample catalog, invalid-control rejection, CSRF and idempotency | PASS — fixed IDs only; extra fields and unknown IDs rejected; owner-scoped replay/conflict behavior verified. |
+| Owner isolation and active-run bound | PASS — foreign owners cannot list/read runs; one active Lab run per owner is enforced. |
+| Automatic timeout and local rate-limit retries | PASS — server stores retry state/deadline and actual attempt timings; completed checkpoints are preserved. |
+| Manual retry | PASS — explicit retry resumes the failed step while retaining earlier checkpoints and history. |
+| Pause/resume | PASS — wait state persists without collecting candidate/job input; explicit resume continues the same run. |
+| Cancellation | PASS — standard cancel path stops the selected run, retains completed checkpoints and leaves the worker process running. |
+| Worker process crash and replacement | PASS — expired lease recovery records interruption; replacement completes without repeating successful checkpoints. |
+| Session deletion | PASS — deleting the anonymous session removes its Lab run and blocks further owner reads. |
+| Browser journey and privacy | PASS — real run status, live execution link and recovery actions exercised; no OpenAI request or provider event occurred. |
+| Responsive layout | PASS — 320, 375, 768 and 1440 px Lab layout; 320, 375 and 768 px detail layout showed no page-level horizontal overflow. |
+
+### Verification commands
+
+- `python -m pytest backend/tests -q --tb=short` — **207 passed**.
+- `pnpm --filter @workspace/applyflow test` — **48 passed**.
+- `pnpm run typecheck` — passed workspace TypeScript and Python checks.
+- `pnpm --filter @workspace/applyflow exec playwright test --config playwright.config.ts e2e/phase6.spec.ts` — **1 browser journey passed** using the actual API, PostgreSQL and worker.
+- `PORT=22185 BASE_PATH=/ pnpm --filter @workspace/applyflow build` — passed.
+- `python -m scripts.export_workflow_contract && pnpm --filter @workspace/api-spec run codegen` — passed.
+
+Vite still reports the existing Radix tooltip/sheet source-map location warnings
+and upstream Zod annotation-position warnings. They do not prevent the build or
+the browser flow. Production proxy behavior, published availability and
+always-on worker supervision remain unverified.
+
+### Browser evidence
+
+- `generated-artifacts/phase6-browser/completed-rate-limit-run.png` — completed
+  real-worker run with the persisted run summary and recovery panel.

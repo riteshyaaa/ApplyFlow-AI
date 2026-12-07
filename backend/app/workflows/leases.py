@@ -10,7 +10,7 @@ from backend.app.workflows.events import change_run, change_step, emit
 from backend.app.workflows.exceptions import CancellationRequested, OwnershipLost
 from backend.app.workflows.repository import cancel_locked, database_now, ordered_steps, release
 from backend.app.workflows.retries import MESSAGES
-from backend.app.workflows.schemas import RetryPolicy
+from backend.app.workflows.schemas import retry_policy_from_configuration
 
 
 @dataclass(frozen=True)
@@ -40,7 +40,7 @@ def interrupt_locked(db, run, now, reason):
             attempt.duration_ms = max(0, int((now - attempt.started_at).total_seconds() * 1000))
             attempt.error_code, attempt.error_message = "WORKER_INTERRUPTED", "Execution was interrupted before a durable checkpoint."
             change_step(db, run, step, "RETRYING", "step.interrupted", now, duration_ms=attempt.duration_ms, duration_source="wall_clock_interrupted")
-            policy = RetryPolicy.model_validate({k: v for k, v in run.configuration.items() if not k.startswith("_")})
+            policy = retry_policy_from_configuration(run.configuration)
             if step.cycle_attempt_count >= policy.max_attempts:
                 exhausted = True
                 step.error_code, step.error_message = "RETRY_BUDGET_EXHAUSTED", MESSAGES["RETRY_BUDGET_EXHAUSTED"]

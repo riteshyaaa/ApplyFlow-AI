@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ApplyFlow AI",
-    "description": "Private evidence-backed analysis, durable execution observability, owner-scoped opportunity tracking, dashboard analytics and editable material exports. No public reliability lab or automatic application submission.",
-    "version": "0.5.0"
+    "description": "Private evidence-backed analysis and durable workflow observability, with an isolated deterministic reliability lab using fictional samples. No automatic application submission or public publishing.",
+    "version": "0.6.0"
   },
   "paths": {
     "/api/v1/runs/summaries": {
@@ -4894,6 +4894,434 @@
           }
         }
       }
+    },
+    "/api/v1/reliability-lab/catalog": {
+      "get": {
+        "tags": [
+          "reliability lab"
+        ],
+        "summary": "Catalog",
+        "operationId": "getReliabilityCatalog",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReliabilityCatalog"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reliability-lab/runs": {
+      "get": {
+        "tags": [
+          "reliability lab"
+        ],
+        "summary": "List Runs",
+        "operationId": "listReliabilityRuns",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReliabilityRunPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "reliability lab"
+        ],
+        "summary": "Create Run",
+        "operationId": "createReliabilityRun",
+        "parameters": [
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReliabilityRunCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReliabilityRunSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/reliability-lab/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "reliability lab"
+        ],
+        "summary": "Get Run",
+        "operationId": "getReliabilityRun",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReliabilityRunSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7455,6 +7883,249 @@
         ],
         "title": "ProvideInput"
       },
+      "ReliabilityCatalog": {
+        "properties": {
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/ReliabilitySample"
+            },
+            "type": "array",
+            "title": "Samples"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/ReliabilityScenario"
+            },
+            "type": "array",
+            "title": "Scenarios"
+          },
+          "data_notice": {
+            "type": "string",
+            "title": "Data Notice"
+          },
+          "execution_notice": {
+            "type": "string",
+            "title": "Execution Notice"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "samples",
+          "scenarios",
+          "data_notice",
+          "execution_notice"
+        ],
+        "title": "ReliabilityCatalog"
+      },
+      "ReliabilityRunCreate": {
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Idempotency Key"
+          },
+          "sample_id": {
+            "type": "string",
+            "enum": [
+              "analyst-sample-v1",
+              "designer-sample-v1"
+            ],
+            "title": "Sample Id"
+          },
+          "scenario_id": {
+            "type": "string",
+            "enum": [
+              "timeout_retry",
+              "rate_limit_retry",
+              "manual_retry",
+              "pause_resume",
+              "cancel_running_step"
+            ],
+            "title": "Scenario Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "sample_id",
+          "scenario_id"
+        ],
+        "title": "ReliabilityRunCreate"
+      },
+      "ReliabilityRunPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReliabilityRunSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "ReliabilityRunPage"
+      },
+      "ReliabilityRunSummary": {
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/RunView"
+          },
+          "sample_id": {
+            "type": "string",
+            "enum": [
+              "analyst-sample-v1",
+              "designer-sample-v1"
+            ],
+            "title": "Sample Id"
+          },
+          "scenario_id": {
+            "type": "string",
+            "enum": [
+              "timeout_retry",
+              "rate_limit_retry",
+              "manual_retry",
+              "pause_resume",
+              "cancel_running_step"
+            ],
+            "title": "Scenario Id"
+          },
+          "sample_title": {
+            "type": "string",
+            "title": "Sample Title"
+          },
+          "scenario_title": {
+            "type": "string",
+            "title": "Scenario Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "sample_id",
+          "scenario_id",
+          "sample_title",
+          "scenario_title"
+        ],
+        "title": "ReliabilityRunSummary"
+      },
+      "ReliabilitySample": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "analyst-sample-v1",
+              "designer-sample-v1"
+            ],
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "role_title": {
+            "type": "string",
+            "title": "Role Title"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "resume_excerpt": {
+            "type": "string",
+            "title": "Resume Excerpt"
+          },
+          "job_brief": {
+            "type": "string",
+            "title": "Job Brief"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "role_title",
+          "company",
+          "resume_excerpt",
+          "job_brief",
+          "disclaimer"
+        ],
+        "title": "ReliabilitySample"
+      },
+      "ReliabilityScenario": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "timeout_retry",
+              "rate_limit_retry",
+              "manual_retry",
+              "pause_resume",
+              "cancel_running_step"
+            ],
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "expected_path": {
+            "type": "string",
+            "title": "Expected Path"
+          },
+          "control_label": {
+            "type": "string",
+            "title": "Control Label"
+          },
+          "simulated_failure": {
+            "type": "string",
+            "title": "Simulated Failure"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "expected_path",
+          "control_label",
+          "simulated_failure"
+        ],
+        "title": "ReliabilityScenario"
+      },
       "Requirement": {
         "properties": {
           "id": {
@@ -8318,7 +8989,11 @@
         "properties": {
           "sample_id": {
             "type": "string",
-            "const": "engine-sample-v1",
+            "enum": [
+              "engine-sample-v1",
+              "analyst-sample-v1",
+              "designer-sample-v1"
+            ],
             "title": "Sample Id",
             "default": "engine-sample-v1"
           }

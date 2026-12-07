@@ -114,12 +114,49 @@ format, cleanup and security details are in [observability.md](observability.md)
 Streaming caps are process-local; public infrastructure compatibility is not
 verified by the development-preview check.
 
-## Not enabled in Phase 4
+## Phase 6 Reliability Lab
+
+| Method/path | Behavior |
+| --- | --- |
+| GET `/v1/reliability-lab/catalog` | Public fixed fictional samples and named scenarios; no session required. |
+| POST `/v1/reliability-lab/runs` | CSRF-protected creation of one owner-scoped deterministic workflow from a catalog sample and scenario ID; returns 202 after commit. |
+| GET `/v1/reliability-lab/runs?limit=10&offset=0` | Owner-scoped page of lab runs only (limit 1–50). |
+| GET `/v1/reliability-lab/runs/{run_id}` | Owner-scoped catalog identity and current persisted workflow state; absent/foreign/non-lab runs return the same 404. |
+
+Example create body:
+
+```json
+{
+  "idempotency_key": "lab-run-001",
+  "sample_id": "analyst-sample-v1",
+  "scenario_id": "rate_limit_retry"
+}
+```
+
+The API, not the browser, chooses the workflow definition, step, adapter behavior,
+retry policy and bounded timing. Allowed sample IDs are
+`analyst-sample-v1` and `designer-sample-v1`; allowed scenarios are
+`timeout_retry`, `rate_limit_retry`, `manual_retry`, `pause_resume` and
+`cancel_running_step`. Arbitrary steps, delay values, provider controls, workflow
+configuration and user-supplied sample text are rejected. Existing retry,
+resume and cancel routes are reused. At most one nonterminal Lab run is allowed
+per owner; identical idempotency replays return the same run.
+
+The catalog content is fictional and illustrative. The deterministic adapter
+does not parse or score it, call live AI, contact a provider, or submit an
+application. Runs do use the normal durable PostgreSQL queue, worker leases,
+attempt history, checkpoints and event log. If no worker claims a run, its state
+remains QUEUED. Lab metadata lives in the existing JSONB workflow configuration;
+this feature adds no database migration.
+
+## Not enabled after Phase 6
 
 These endpoints remain **not enabled**:
 
 - Applications create/list/PATCH/DELETE with explicit Applied confirmation and normalized URL duplicate checks.
 - Dashboard aggregate counts from owner-scoped persisted executions.
-- Demo run POST with sample fixtures and per-run failure configuration.
+- Application-tracker create/list/update/delete and aggregate dashboard metrics.
 
-There is no public failure configuration. Both synthetic and real final results are unavailable until the final fenced persistence transaction succeeds.
+There is no general-purpose public failure configuration. Both synthetic and
+real final results are unavailable until the final fenced persistence transaction
+succeeds.

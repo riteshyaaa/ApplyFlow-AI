@@ -1,6 +1,6 @@
 # Architecture — ApplyFlow AI
 
-## Current implementation — Phase 4
+## Current implementation — Phase 6 (Phase 5 remains partial)
 
 ```text
 Browser — React + TypeScript + Vite
@@ -23,7 +23,7 @@ Shared path router
                               short transactions / SKIP LOCKED / fenced leases
 ```
 
-The frontend supports resume submission, durable evidence-backed results, consistent run snapshots, SSE observation with polling fallback, an execution graph and client-only replay. A versioned adapter performs real processing with explicit live AI or local test mode; the original Phase 2 synthetic adapter remains labeled and compatible. This architecture diagram is **static system documentation**, not a particular run's execution graph. See [processing.md](processing.md) for evidence, provider, storage and scoring decisions and [observability.md](observability.md) for the snapshot/SSE protocol.
+The frontend supports resume submission, durable evidence-backed results, consistent run snapshots, SSE observation with polling fallback, an execution graph, client-only replay, and the Phase 6 Reliability Lab. The Lab uses fixed fictional samples and server-defined deterministic failure scenarios on the existing persistent worker; it does not invoke live AI. Phase 5 tracker/dashboard work remains partial and unverified. This architecture diagram is **static system documentation**, not a particular run's execution graph. See [processing.md](processing.md) for evidence, provider, storage and scoring decisions and [observability.md](observability.md) for the snapshot/SSE protocol.
 
 ## Modular monolith and process boundaries
 
@@ -62,7 +62,7 @@ Each service returns typed values and sanitized domain errors. The orchestration
 3. **At-least-once execution:** a worker can crash after an external provider responds but before a checkpoint commits. Idempotent local writes and provider idempotency help; exactly-once external execution is not promised.
 4. **Durable events rather than memory-only pub/sub:** allows reconnect/replay and process restart. Ordered IDs are cursors, not a claim of global wall-clock ordering.
 5. **FastAPI plus generated TS client:** runtime API schemas and the versioned frontend contract must stay aligned; codegen is rerun after contract changes.
-6. **Phase separation:** the core orchestrates and fences; versioned adapters perform either synthetic development steps or real analysis. The core itself does not contain provider/scoring/document logic. Private live observation is implemented over the durable event log; public failure demonstrations remain unimplemented.
+6. **Phase separation:** the core orchestrates and fences; versioned adapters perform synthetic development steps, isolated Reliability Lab scenarios or real analysis. The core itself does not contain provider/scoring/document logic. Private live observation is implemented over the durable event log; Lab failures are fixed server-side and never control real provider calls.
 7. **Short transactions:** creation, claim, heartbeat, start, checkpoint, failure scheduling and control operations each open a fresh transaction. No transaction spans adapter execution, backoff waiting or process polling.
 8. **Fencing:** every worker mutation locks the run and checks worker ID, monotonically increasing generation, RUNNING status, unexpired database-clock lease and persistent cancellation flag. Deletion and terminal states cannot be undone by an old worker.
 9. **Atomic observability:** checkpoint, attempt outcome, step status and ordered event commit together; final result and run completion join the last checkpoint transaction. Structured worker event logs are emitted only after commit.

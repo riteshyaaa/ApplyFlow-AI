@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Archive, ArrowDown, ArrowUp, BriefcaseBusiness, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Download, ExternalLink, FilePlus2, History, Pencil, RotateCcw, Search, Trash2, X } from 'lucide-react';
+import { Archive, ArrowDown, ArrowRight, ArrowUp, BriefcaseBusiness, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Download, ExternalLink, FilePlus2, History, Pencil, RotateCcw, Search, Trash2, X } from 'lucide-react';
 import {
   getGetApplicationQueryKey, getGetApplicationStatusHistoryQueryKey, getGetProductivityDashboardQueryKey, getListApplicationsQueryKey,
   getExportApplicationsCsvQueryKey, useArchiveApplication, useCreateApplication, useDeleteApplication, useExportApplicationsCsv,

@@ -4,9 +4,9 @@
 
 A job application assistant being built for the Replit Internship Challenge: **Build an App that Shows Its Work**. The planned product combines evidence-based resume/job analysis with a live execution diagram that exposes actual backend steps, failures, bounded retries and checkpoint recovery.
 
-## Current release: Phase 3 — Evidence-based analysis
+## Current development: Phase 6 — Reliability Lab
 
-This is a working resume/job analysis tool on a durable PostgreSQL-backed engine, **not the completed multi-phase product**. Development stops after Phase 3 for review. Nothing is publicly published.
+This is a working resume/job analysis tool on a durable PostgreSQL-backed engine, **not the completed multi-phase product**. Phase 6 is verified in the development workspace; Phase 5 productivity work remains partial and unverified. Nothing is publicly published.
 
 ### Works now
 
@@ -27,10 +27,11 @@ This is a working resume/job analysis tool on a durable PostgreSQL-backed engine
 - API-only creation/list/detail/steps/history/retry/resume/cancel for deterministic development fixtures.
 - Standalone worker, renewable fenced leases, eight atomic checkpoints, persisted retry timing, actual timeouts, cancellation, crash recovery and ordered events.
 - Real subprocess-kill/restart, concurrency, rollback, owner-isolation and idempotency verification.
+- Reliability Lab with fictional samples, fixed server-defined failure scenarios, owner-scoped persistent runs, real-worker recovery, and a link to live execution details. It does not send sample data to live AI.
 
-### Intentionally not enabled
+### Not available or not verified
 
-SSE/live React Flow, tracker, public reliability lab, saved material edits and exports remain future work. AI does not calculate compatibility scores. The architecture diagram is static documentation; historical synthetic execution remains a separate REST workflow.
+Phase 5 tracker UI and its required journeys remain incomplete and unverified. Phase 7 security/quality work and public deployment are deferred. The Reliability Lab is verified in development only. No application is submitted or marked Applied automatically. AI does not calculate compatibility scores. The architecture diagram is static documentation; historical synthetic execution remains a separate REST workflow.
 
 ## Quick start on Replit
 

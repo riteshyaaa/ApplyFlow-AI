@@ -1,4 +1,4 @@
-# Reliability verification — Phases 2–4
+# Reliability verification — Phases 2–6
 
 ## Executable evidence
 
@@ -46,7 +46,7 @@ claim it passed.
 - Cancel: no checkpoint commits after the cancellation request wins the run lock; already successful checkpoints remain.
 - Session delete: owner history intentionally disappears, so no retained audit trail; missing runs cannot be recreated by workers.
 - Local subprocess tests do not prove production supervision, proxy behavior, large-scale performance or provider idempotency.
-- Phase 3 adds real resume processing and paid AI. Phase 4 adds private SSE and observation; tracker, public failure lab and production deployment remain unimplemented/unverified.
+- Phase 3 adds real resume processing and paid AI. Phase 4 adds private SSE and observation. Phase 5 remains partial/unverified; production deployment remains deferred.
 
 ## Phase 3 additions
 
@@ -90,3 +90,27 @@ snapshot races, stale run guards, bounded backoff and immutable historical
 projection. It does not substitute for authenticated browser interaction.
 Production SSE behavior and full UI keyboard/mobile testing are not claimed
 without their own verification.
+
+## Phase 6 public Reliability Lab
+
+The Lab exposes two fixed fictional samples and five fixed scenarios. Its
+owner-scoped API creates normal durable deterministic runs; the browser does
+not provide arbitrary failure controls or fabricate progress. Scenario coverage
+uses the real worker and PostgreSQL:
+
+| Scenario | Expected persisted behavior |
+| --- | --- |
+| Timeout retry | First adapter attempt exceeds the bounded step timeout; server stores retry and the second attempt completes. |
+| Rate-limit retry | Fixed local retryable response creates a durable retry deadline; next attempt completes. |
+| Manual retry | One permanent adapter failure reaches FAILED; explicit retry preserves earlier checkpoints and completes. |
+| Pause/resume | A wait-state signal reaches WAITING_FOR_INPUT without collecting input; explicit resume preserves completed checkpoints. |
+| Cancel running step | Fixed short adapter delay permits the existing run-level cancel endpoint to stop that run, not the worker. |
+| Worker crash/replacement | SIGKILL during the bounded step and lease recovery retain prior checkpoints; replacement completes on a later attempt. |
+
+`backend/tests/test_reliability_lab_api.py` covers the catalog, CSRF, rejection
+of arbitrary controls, idempotency, owner isolation, active-run limits, session
+deletion, automatic retry, manual recovery, pause/resume, cancellation and
+actual worker crash recovery. `artifacts/applyflow/e2e/phase6.spec.ts` exercises
+the browser flow with the real API and worker, and checks mobile widths. Passing coverage is recorded in
+[PROGRESS.md](../PROGRESS.md); until each command is run, test presence alone is
+not evidence of a pass.

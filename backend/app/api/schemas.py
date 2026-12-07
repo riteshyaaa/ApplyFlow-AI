@@ -76,7 +76,7 @@ class FoundationService(BaseModel):
 class Milestone(BaseModel):
     phase: int
     title: str
-    status: Literal["documented", "available", "planned"]
+    status: Literal["documented", "available", "in_progress", "planned"]
     description: str
 
 

@@ -11,6 +11,8 @@ import HowItWorks from '@/pages/how-it-works';
 import SystemStatus from '@/pages/system';
 import SettingsPage from '@/pages/settings';
 import AvailabilityPage from '@/pages/availability';
+import ReliabilityLabPage from '@/pages/reliability-lab';
+import ReliabilityRunPage from '@/pages/reliability-run';
 const NewAnalysis = lazy(() => import('@/pages/new-analysis'));
 const RunStatusPage = lazy(() => import('@/pages/run-status'));
 const RunResultsPage = lazy(() => import('@/pages/run-results'));
@@ -40,7 +42,8 @@ function AppRoutes() {
             <Route path="/runs/:runId/results" element={<RunResultsPage />} />
             <Route path="/applications" element={<AvailabilityPage navKey="applications" />} />
             <Route path="/history" element={<HistoryPage />} />
-            <Route path="/reliability-lab" element={<AvailabilityPage navKey="reliability-lab" />} />
+            <Route path="/reliability-lab" element={<ReliabilityLabPage />} />
+            <Route path="/reliability-lab/runs/:runId" element={<ReliabilityRunPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

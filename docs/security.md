@@ -69,6 +69,24 @@ resource caps, disconnect cleanup and commit-during-replay. Real browser
 accessibility/viewport testing and production proxy behavior remain separate
 acceptance items.
 
+## Phase 6 Reliability Lab boundary
+
+The catalog is public and contains only fixed, fictional text. Run creation
+accepts only a sample ID and scenario ID; the server selects the adapter,
+workflow, step behavior and bounded retry/time policy. Pydantic forbids extra
+fields. No arbitrary step selection, delay, failure code, prompt, resume/job
+text, provider setting or AI consent can enter this route. Internal Python-only
+test injections remain separate and are not accepted by public REST.
+
+Lab runs are created and read through the cookie-derived anonymous owner.
+Creation requires CSRF, existing retry/resume/cancel mutations retain their CSRF
+requirements, and missing, foreign and non-Lab detail lookups return the same
+not-found response. The catalog text is not parsed, scored, submitted, sent to
+OpenAI, or used as live analysis input. One active Lab run per session bounds
+the intentionally delayed cancellation scenario. The ordinary worker, lease
+fencing, PostgreSQL checkpoints and events remain authoritative; Lab metadata
+in JSONB is not treated as retry policy.
+
 | Risk | Required control before enabling the feature |
 | --- | --- |
 | Cross-owner records or SSE leakage | Ownership check on every query, mutation, export and stream; same 404 for absent/foreign IDs; cross-session integration tests. |

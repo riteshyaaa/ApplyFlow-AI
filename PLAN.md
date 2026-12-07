@@ -4,7 +4,7 @@
 
 Build an observable, fault-tolerant job application assistant for the Replit Internship Challenge, “Build an App that Shows Its Work.”
 
-**The supplied Phase 4 brief authorizes live execution and observability over the existing engine. This delivery stops after Phase 4 for review.** Preserve Phases 1–3. Application tracker, public reliability lab, Phase 5 implementation and publishing remain unauthorized. Never present planned behavior as working behavior.
+**Phase 6 Reliability Lab is authorized independently of Phase 5.** Preserve Phases 1–4. Phase 5 code exists but is partial and unverified; do not present it as complete. Do not begin Phase 7 or publish. Never present planned behavior as working behavior.
 
 ## Phase 0 — design before application code
 
@@ -82,14 +82,19 @@ The Phase 2 report is retained in `PROGRESS.md`; Phase 3 was subsequently author
 - [ ] Complete the remaining authenticated browser journeys and keyboard/accessibility checks; verify public deployed-proxy behavior only after a future authorized publish.
 - [x] Document API, architecture, security, deployment boundaries, ADR, and A–K acceptance evidence.
 
-### Phase 5 — proposed only; not implemented
+### Phase 5 — partial workspace changes; not verified
 
-1. Application records linked to completed real analysis runs.
-2. User-managed status, notes and follow-up dates; explicit user confirmation for any "Applied" state.
-3. Owner-scoped filters and dashboard aggregates from persisted application/run data.
-4. Safe export of selected user-owned records.
+The supplied Phase 5 brief has partial code in this workspace: additive tracker/material tables and migration, owner-scoped API routes, generated clients, and a dashboard-page edit. The tracker UI, full browser journey, required tests, documentation, and acceptance verification are incomplete. Treat the implementation as unfinished; do not report Phase 5 as complete.
 
-The former Phase 4 outline was superseded by the supplied Phase 4 brief and is implemented above. Phase 5 is only a proposal in this delivery; no tracker tables, routes or UI were added.
+### Phase 6 — verified in development
+
+1. Publish a small catalog of clearly fictional sample profiles and job briefs. The samples are illustrative only and must never be sent to a live AI provider or confused with user analysis.
+2. Allow only named, bounded failure/recovery scenarios on dedicated reliability runs. Do not accept arbitrary step names, failure payloads, durations, workflow types, or adapter controls from clients.
+3. Persist each demo as an owner-scoped run on the existing PostgreSQL workflow queue. Use the real worker, checkpoints, attempts, events, measured timings, retry/resume/cancel paths, and existing observability.
+4. Add a Reliability Lab page that makes synthetic content and adapter failures explicit, shows persisted outcomes, and links to the real live run graph.
+5. Verify backend and browser scenarios, session isolation, idempotency, CSRF, abuse bounds, session deletion, and preservation of previous workflow behavior. Document only observed results.
+
+Phase 6 is verified in development only. It does not authorize Phase 7 or publishing. Its sample data and deterministic failures remain isolated from resume-analysis runs and live provider calls.
 
 ## Phase roadmap
 
@@ -98,12 +103,12 @@ The former Phase 4 outline was superseded by the supplied Phase 4 brief and is i
 | 2 — workflow engine (implemented) | Runs, steps, attempts, transitions, standalone worker, leases/fencing, checkpoints/events, retries, cancellation and restart recovery using deterministic adapters. | Passed PostgreSQL and real-subprocess verification; see Phase 2 report. |
 | 3 — core processing | PDF/TXT parsing, pasted job input, allowlisted safe URL retrieval, evidence extraction, weighted scoring, real AI adapter plus labeled deterministic demo, schema validation and final persistence. | Known fixtures produce explainable normalized scores; unsupported claims are flagged; file/URL limits and provider failures are tested. |
 | 4 — live execution | React Flow, SSE replay cursors, deduplication, timeline, inspector, accessible list alternative, cancellation/resume/retry and historical replay. | Actual backend state drives every node; refresh/reconnect loses no events; replay is visibly distinct from live mode. |
-| 5 — productivity | Editable results, tracker CRUD, filters, actual persisted dashboard aggregates, copy and Markdown/JSON export, architecture page. | Owner-isolated create/edit/delete and exports work; Applied requires explicit confirmation; duplicate normalized job URLs are prevented. |
-| 6 — reliability lab | Public sample data, isolated per-run adapter failures and recovery demonstrations. | Every specified scenario uses the real worker, database and timings; simulated failures/content are labeled. |
+| 5 — productivity | Editable results, tracker CRUD, filters, actual persisted dashboard aggregates, copy and Markdown/JSON export, architecture page. | **Partial and unverified**; owner-isolated CRUD, exports and explicit Applied confirmation remain unproven. |
+| 6 — reliability lab (verified in development) | Fictional public samples, isolated named adapter failures and user-visible recovery demonstrations on durable runs. | Backend and browser checks passed against the real worker and PostgreSQL; sample content and failures are labeled; no live AI or arbitrary client injection. Production behavior remains unverified. |
 | 7 — quality | Security, authorization, privacy, accessibility, responsive layout and database integrity review; automated coverage. | Critical/high issues resolved; tests demonstrate ownership, SSRF boundaries and durable execution behavior. |
 | 8 — publishing | Production configuration, worker startup, reviewer instructions, README, submission description, public demo. | User publishes; actual public URL, SSE, retry/recovery, persistence and isolation are verified. No success claim before verification. |
 
-## Failure scenarios to validate in later phases
+## Additional failure scenarios for later phases
 
 - AI timeout, rate limit with Retry-After, permanent authorization/provider failure, invalid JSON and unsupported generated claims.
 - Retrieval failure transitions to WAITING_FOR_INPUT without losing resume/form state.

@@ -13,6 +13,8 @@ from backend.app.core.config import get_settings
 from backend.app.database.connection import get_engine
 from backend.app.database.models import AnonymousSession
 from backend.app.database.workflow_models import StepAttempt, WorkflowEvent, WorkflowRun, WorkflowStep
+from backend.app.reliability_lab.catalog import get_sample, get_scenario, is_reliability_sample, is_reliability_scenario
+from backend.app.reliability_lab.schemas import ReliabilityRunPage, ReliabilityRunSummary
 from backend.app.workflows.definitions import get_definition
 from backend.app.workflows.events import change_run, change_step, emit
 from backend.app.workflows.exceptions import WorkflowConflict, WorkflowRateLimited
@@ -65,17 +67,34 @@ class WorkflowRepository:
             for run_id, event_type in db.info.get("workflow_events", []):
                 logger.info("workflow_event", extra={"run_id": run_id, "event_type": event_type})
 
-    def create(self, owner_id, payload: RunInput, *, injection: TestInjection | None = None):
+    def create(self, owner_id, payload: RunInput, *, injection: TestInjection | None = None, reliability_scenario: str | None = None):
         if injection is not None and not (self.settings.app_environment == "test" and self.settings.workflow_test_controls):
             raise ValueError("Failure injection requires explicitly enabled isolated test context")
+        if reliability_scenario is not None:
+            if injection is not None or payload.workflow_type != "deterministic_development":
+                raise ValueError("Reliability scenarios are restricted to isolated deterministic sample runs")
+            sample_id = getattr(payload.input_data, "sample_id", None)
+            if not is_reliability_sample(sample_id) or not is_reliability_scenario(reliability_scenario):
+                raise ValueError("Unsupported reliability sample or scenario")
         definition = get_definition(payload.workflow_type, payload.workflow_version)
         if injection and injection.step_key not in definition.steps:
             raise ValueError("Unknown injection step")
         canonical = payload.model_dump(mode="json", exclude={"idempotency_key"})
         config = payload.configuration.model_dump()
+        reliability_config = None
+        if reliability_scenario is not None:
+            reliability_config = {
+                "sample_id": payload.input_data.sample_id,
+                "scenario_id": reliability_scenario,
+            }
+            config["reliability_lab"] = reliability_config
         if injection:
             config["_test_injection"] = injection.model_dump()
-        fingerprint = hashlib.sha256(json.dumps({**canonical, "_test": injection.model_dump() if injection else None}, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        fingerprint = hashlib.sha256(json.dumps({
+            **canonical,
+            "_test": injection.model_dump() if injection else None,
+            "_reliability_lab": reliability_config,
+        }, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         with self.transaction() as db:
             # Lock owner before insert so session deletion cannot race creation.
             owner = db.scalar(select(AnonymousSession).where(AnonymousSession.id == owner_id, AnonymousSession.expires_at > func.clock_timestamp()).with_for_update())
@@ -86,6 +105,17 @@ class WorkflowRepository:
                 if existing.request_fingerprint != fingerprint:
                     raise WorkflowConflict("Idempotency key was already used for a different request")
                 return RunView.model_validate(existing), False
+            if reliability_config:
+                active = db.scalar(
+                    select(func.count()).select_from(WorkflowRun).where(
+                        WorkflowRun.owner_id == owner_id,
+                        WorkflowRun.workflow_type == "deterministic_development",
+                        WorkflowRun.status.in_(("QUEUED", "RUNNING", "RETRYING", "WAITING_FOR_INPUT", "INTERRUPTED")),
+                        WorkflowRun.configuration.op("?")("reliability_lab"),
+                    )
+                )
+                if active:
+                    raise WorkflowConflict("Finish, resume, or cancel the active reliability run before starting another.")
             if payload.workflow_type == "resume_analysis":
                 from backend.app.processing.persistence import validate_creation
                 validate_creation(db, owner_id, payload, self.settings)
@@ -155,6 +185,51 @@ class WorkflowRepository:
             rows = list(db.scalars(select(WorkflowEvent).where(WorkflowEvent.run_id == run_id, WorkflowEvent.sequence_number > cursor).order_by(WorkflowEvent.sequence_number).limit(limit + 1)))
             more, rows = len(rows) > limit, rows[:limit]
             return EventPage(items=[EventView.model_validate(row) for row in rows], has_more=more, next_cursor=rows[-1].sequence_number if rows else cursor)
+
+    @staticmethod
+    def _reliability_summary(row):
+        metadata = row.configuration.get("reliability_lab")
+        if (
+            row.workflow_type != "deterministic_development"
+            or not isinstance(metadata, dict)
+            or not is_reliability_sample(metadata.get("sample_id"))
+            or not is_reliability_scenario(metadata.get("scenario_id"))
+        ):
+            raise LookupError("Reliability run not found")
+        sample = get_sample(metadata["sample_id"])
+        scenario = get_scenario(metadata["scenario_id"])
+        return ReliabilityRunSummary(
+            run=RunView.model_validate(row),
+            sample_id=sample.id,
+            scenario_id=scenario.id,
+            sample_title=sample.title,
+            scenario_title=scenario.title,
+        )
+
+    def list_reliability_demos(self, owner_id, limit=10, offset=0):
+        query = select(WorkflowRun).where(
+            WorkflowRun.owner_id == owner_id,
+            WorkflowRun.workflow_type == "deterministic_development",
+            WorkflowRun.configuration.op("?")("reliability_lab"),
+        )
+        with self.transaction() as db:
+            total = db.scalar(select(func.count()).select_from(query.subquery()))
+            rows = db.scalars(
+                query.order_by(WorkflowRun.created_at.desc(), WorkflowRun.id)
+                .limit(limit)
+                .offset(offset)
+            )
+            return ReliabilityRunPage(
+                items=[self._reliability_summary(row) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def get_reliability_demo(self, owner_id, run_id):
+        with self.transaction() as db:
+            row = self.owned(db, owner_id, run_id)
+            return self._reliability_summary(row)
 
     def cancel(self, owner_id, run_id):
         with self.transaction() as db:

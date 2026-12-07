@@ -8,7 +8,7 @@ from backend.app.observability.schemas import AttemptItem, AttemptPage, Executio
 from backend.app.services.sessions import find_session
 from backend.app.workflows.exceptions import WorkflowConflict
 from backend.app.workflows.repository import database_now, ordered_steps
-from backend.app.workflows.schemas import AttemptView, RetryPolicy, RunView
+from backend.app.workflows.schemas import AttemptView, RunView, retry_policy_from_configuration
 from backend.app.workflows.states import TERMINAL
 
 
@@ -70,7 +70,7 @@ class ObservationOperations:
                 server_time=now, last_event_sequence=run.last_event_sequence, definition_supported=supported, definition=definition,
                 steps=steps, completed_steps=sum(s.status == "SUCCEEDED" for s in rows), total_steps=len(rows),
                 retry_count=sum(max(0, s.attempt_count - 1) for s in rows), current_step_key=current,
-                policy=RetryPolicy.model_validate({k: v for k, v in run.configuration.items() if not k.startswith("_")}),
+                policy=retry_policy_from_configuration(run.configuration),
                 waiting_reason=run.error_message if run.status == "WAITING_FOR_INPUT" else None,
                 timing=ExecutionTiming(wall_clock_ms=max(0, int((end - run.created_at).total_seconds() * 1000)),
                     initial_queue_ms=max(0, int(((run.started_at or end) - run.created_at).total_seconds() * 1000)),

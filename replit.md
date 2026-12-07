@@ -4,7 +4,7 @@ An observable, fault-tolerant job application assistant for the Replit Internshi
 
 ## Current scope and user instructions
 
-- **Phase 4 is authorized by the supplied live-execution brief. Preserve Phases 1–3. Stop after Phase 4 verification/reporting; do not start Phase 5 or publish.**
+- **Phase 6 Reliability Lab is now authorized independently of Phase 5. Preserve Phases 1–4; Phase 5 changes remain partial and unverified. Do not claim Phase 5 complete, start Phase 7, or publish.**
 - Read `PLAN.md` for phase gates and `PROGRESS.md` for actual verification results.
 - Preserve the preferred React/TypeScript/Vite + Python/FastAPI/Pydantic + SQLAlchemy 2/Alembic + PostgreSQL stack.
 - Never substitute decorative fake execution, dashboard metrics or simulated production AI for working backend behavior.
@@ -49,4 +49,4 @@ Use managed artifact workflows for the actual servers. Do not create duplicate w
 
 ## Limits
 
-Phase 3 real processing and results remain intact. Phase 4 adds run-locked consistent snapshots, bounded session-authorized SSE, a read-only React Flow graph/list, safe step inspection, execution history and client-only historical replay. See `docs/observability.md` for protocol and limits and `docs/processing.md` for processing trust boundaries. Phase 2 synthetic runs remain separately labeled. No application tracker or public reliability lab. Deletion cascades private results/history and fences active workers. Anonymous sessions remain unrecoverable after cookie loss. Creation quotas are persistent per-owner; session-creation and stream-cap guards are per-process. Production publishing and public-URL verification remain deferred.
+Phase 3 real processing and results remain intact. Phase 4 adds run-locked consistent snapshots, bounded session-authorized SSE, a read-only React Flow graph/list, safe step inspection, execution history and client-only historical replay. See `docs/observability.md` for protocol and limits and `docs/processing.md` for processing trust boundaries. Phase 2 synthetic runs remain separately labeled. Phase 5 backend/dashboard work is partial and has not passed its acceptance checks. Phase 6 is authorized for isolated, clearly labeled sample runs that use the real durable worker; never accept arbitrary failure controls or send sample data to live AI. Deletion cascades private results/history and fences active workers. Anonymous sessions remain unrecoverable after cookie loss. Creation quotas are persistent per-owner; session-creation and stream-cap guards are per-process. Production publishing and public-URL verification remain deferred.

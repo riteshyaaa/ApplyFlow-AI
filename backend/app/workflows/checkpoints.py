@@ -3,13 +3,20 @@ from datetime import timedelta
 from sqlalchemy import select
 
 from backend.app.database.workflow_models import StepAttempt, WorkflowStep
+from backend.app.reliability_lab.catalog import get_scenario, is_reliability_sample
 from backend.app.workflows.definitions import get_definition
 from backend.app.workflows.events import change_run, change_step, emit
 from backend.app.workflows.exceptions import CheckpointCommitError, OwnershipLost, StepFailure
 from backend.app.workflows.leases import owned_lease
 from backend.app.workflows.repository import ordered_steps, release
 from backend.app.workflows.retries import MESSAGES, retry_delay
-from backend.app.workflows.schemas import ExecutionContext, RetryPolicy, StepResult, TestInjection
+from backend.app.workflows.schemas import (
+    ExecutionContext,
+    RetryPolicy,
+    StepResult,
+    TestInjection,
+    retry_policy_from_configuration,
+)
 
 
 def active_step(db, run, context):
@@ -51,12 +58,24 @@ class CheckpointOperations:
                 injection = run.configuration.get("_test_injection")
                 if injection and not (self.settings.app_environment == "test" and self.settings.workflow_test_controls):
                     raise ValueError("Test controls are disabled")
+                reliability_metadata = run.configuration.get("reliability_lab")
+                reliability_scenario = None
+                if reliability_metadata is not None:
+                    if (
+                        run.workflow_type != "deterministic_development"
+                        or not isinstance(reliability_metadata, dict)
+                        or reliability_metadata.get("sample_id") != run.input_data.get("sample_id")
+                        or not is_reliability_sample(reliability_metadata.get("sample_id"))
+                    ):
+                        raise ValueError("Unsupported reliability run configuration")
+                    reliability_scenario = get_scenario(reliability_metadata.get("scenario_id")).id
                 return ExecutionContext(
                     run_id=run.id, step_id=step.id, step_key=step.step_key, step_order=step.step_order,
                     attempt_number=step.attempt_count, cycle_attempt=step.cycle_attempt_count,
                     input_data=run.input_data, dependencies=dependencies,
-                    policy=RetryPolicy.model_validate({k: v for k, v in run.configuration.items() if not k.startswith("_")}),
+                    policy=retry_policy_from_configuration(run.configuration),
                     injection=TestInjection.model_validate(injection) if injection else None,
+                    reliability_scenario=reliability_scenario,
                     workflow_type=run.workflow_type, workflow_version=run.workflow_version,
                     worker_id=lease.worker_id, lease_generation=lease.generation,
                     source_data=self.processing_source(db, run),

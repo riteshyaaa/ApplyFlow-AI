@@ -21,6 +21,7 @@ def export():
                 "/api/v1/capabilities",
                 "/api/v1/applications",
                 "/api/v1/dashboard",
+                "/api/v1/reliability-lab",
             )
         )
     }

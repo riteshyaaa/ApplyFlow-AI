@@ -94,7 +94,7 @@ export function Kv({ k, v, mono = true }: { k: string; v: ReactNode; mono?: bool
   return (
     <div className="flex min-w-0 items-baseline justify-between gap-4 py-2 text-sm [&+&]:border-t">
       <dt className="min-w-0 break-words text-muted-foreground">{k}</dt>
-      <dd className={cn('max-w-full min-w-0 truncate text-right', mono && 'font-mono text-[13px]')}>{v}</dd>
+      <dd className={cn('max-w-full min-w-0 flex-1 whitespace-normal break-words text-right', mono && 'font-mono text-[13px]')}>{v}</dd>
     </div>
   );
 }

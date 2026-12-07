@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Api
-  version: 0.5.0
-  description: ApplyFlow AI private resume analysis, durable execution observability, owner-scoped application tracking, dashboard summaries, editable material versions and safe exports. Applications are never submitted automatically.
+  version: 0.6.0
+  description: ApplyFlow AI private resume analysis and durable execution observability, with an isolated deterministic reliability lab using fictional samples. Applications are never submitted automatically.
 servers:
   - url: /api
 paths:
@@ -68,6 +68,12 @@ paths:
     $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1resume"
   /v1/runs/{run_id}/cancel:
     $ref: "./workflows.generated.json#/paths/~1api~1v1~1runs~1{run_id}~1cancel"
+  /v1/reliability-lab/catalog:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1reliability-lab~1catalog"
+  /v1/reliability-lab/runs:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1reliability-lab~1runs"
+  /v1/reliability-lab/runs/{run_id}:
+    $ref: "./workflows.generated.json#/paths/~1api~1v1~1reliability-lab~1runs~1{run_id}"
   /healthz:
     get:
       operationId: healthCheck
@@ -229,7 +235,7 @@ components:
       properties:
         phase: { type: integer }
         title: { type: string }
-        status: { type: string, enum: [documented, available, planned] }
+        status: { type: string, enum: [documented, available, in_progress, planned] }
         description: { type: string }
     WorkflowDefinition:
       type: object
