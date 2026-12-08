@@ -7,7 +7,7 @@ from urllib.parse import urlsplit, urlunsplit
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import Float, and_, cast, func, or_, select
+from sqlalchemy import Float, and_, cast, func, literal_column, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -789,15 +789,18 @@ def dashboard_summary(
 
     current_month = date(today.year, today.month, 1)
     first_month = _month_add(current_month, -5)
+    month_bucket = func.date_trunc(
+        literal_column("'month'"), ApplicationRecord.created_at
+    )
     month_counts = db.execute(
-        select(func.date_trunc("month", ApplicationRecord.created_at), func.count())
+        select(month_bucket, func.count())
         .where(
             *eligible_apps,
             ApplicationRecord.created_at >= datetime(
                 first_month.year, first_month.month, 1, tzinfo=timezone.utc
             ),
         )
-        .group_by(func.date_trunc("month", ApplicationRecord.created_at))
+        .group_by(month_bucket)
     ).all()
     month_map: dict[str, int] = {}
     for month_value, count in month_counts:
