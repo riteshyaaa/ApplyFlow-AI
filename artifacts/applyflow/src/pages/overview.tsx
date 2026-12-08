@@ -67,7 +67,10 @@ export default function Overview() {
   const session = useAppSession();
   const today = useMemo(localToday, []);
   const queryClient = useQueryClient();
-  const dashboard = useGetProductivityDashboard({ local_today: today });
+  const dashboard = useGetProductivityDashboard(
+    { local_today: today },
+    { query: { enabled: !!session.data } },
+  );
   const [autoRefresh, setAutoRefresh] = useState(() => localStorage.getItem('af.dashboard-auto') === 'true');
   useEffect(() => { localStorage.setItem('af.dashboard-auto', String(autoRefresh)); }, [autoRefresh]);
   useEffect(() => {
