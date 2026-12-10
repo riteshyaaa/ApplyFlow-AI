@@ -1,8 +1,6 @@
 # ApplyFlow AI
 
-**Smarter applications. Transparent automation.**
-
-A job application assistant being built for the Replit Internship Challenge: **Build an App that Shows Its Work**. The planned product combines evidence-based resume/job analysis with a live execution diagram that exposes actual backend steps, failures, bounded retries and checkpoint recovery.
+ApplyFlow AI is an evidence-first job-search assistant that helps people compare a resume with a job description, understand which qualifications their experience supports, and organize their search. Its durable workflow engine makes analysis progress visible, with checkpoints, retry and recovery behavior, and run history. The Reliability Lab demonstrates real worker behavior—including retries, pause and resume, and cancellation—using fictional samples and deterministic test scenarios. AI processing is optional and consent-gated; Lab samples are never sent to AI, and applications are never submitted automatically. Application tracking and productivity features are partially implemented and still being verified.
 
 ## Current development: Phase 6 — Reliability Lab
 
